@@ -702,5 +702,7 @@ $('bCsv').onclick = () => {
   const l = document.createElement('a'); l.href = URL.createObjectURL(new Blob([csv], { type:'text/csv;charset=utf-8' })); l.download = 'journal_' + new Date().toISOString().slice(0, 10) + '.csv'; l.click();
 };
 </script>
+
+<!-- Stable Firebase Hosting redeploy: 2026-11-28 -->
 </body>
 </html>
