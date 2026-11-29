@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Journal de Trading Pro · Comptes en direct</title>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
 <style>
 :root{--bg:#0b1220;--p:#111c2d;--p2:#172438;--ln:#26364d;--tx:#e8eef7;--mu:#91a0b5;--g:#35c995;--r:#f16d78;--o:#e8b85c;--b:#70a9ff;--side:#0a1424;--side2:#14243a;--shadow:0 12px 32px rgba(0,0,0,.18);color-scheme:dark}
 :root[data-theme="light"]{--bg:#f3f6fb;--p:#ffffff;--p2:#f6f8fc;--ln:#e1e7f0;--tx:#172338;--mu:#69788e;--g:#159b70;--r:#d94e5b;--o:#b47b18;--b:#286ac7;--side:#ffffff;--side2:#edf3fb;--shadow:0 10px 28px rgba(27,48,78,.07);color-scheme:light}
@@ -203,6 +203,10 @@ h1{color:var(--o)}.chart{border-radius:10px}
 </aside>
 </div>
 
+
+<script>
+const MSG = { tab:"ann", cat:"trader", dm:null, ann:[], list:[], unsub:null, unA:null, on:false };
+</script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, sendEmailVerification, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
@@ -632,7 +636,7 @@ function slTp(p) {
   const rr = sl > 0 && tp > 0 && risk > 0 && rew > 0 ? rew / risk : null;
   return `<td>${sl > 0 ? sl : '—'}</td><td>${tp > 0 ? tp : '—'}</td><td><b>${rr != null ? rr.toFixed(2) + 'R' : '—'}</b></td><td>${al.length ? al.map(x => `<span class="tag sell">${x}</span>`).join(' ') : '<span class="tag buy">OK</span>'}</td>`;
 }
-const MSG = { tab:'ann', cat:'trader', dm:null, ann:[], list:[], unsub:null, unA:null, on:false };
+
 const mk = (...x) => collection(db, ...x);
 const seenKey = () => 'annSeen_' + uid;
 const lsGet = k => { try { return +localStorage.getItem(k) || 0; } catch (_) { return 0; } };
@@ -704,5 +708,12 @@ $('bCsv').onclick = () => {
 </script>
 
 <!-- Stable Firebase Hosting redeploy: 2026-11-28 -->
+
+<script src="chart.umd.min.js"></script>
+<script>
+  if (typeof window.Chart === "undefined") {
+    console.error("Chart.js failed to load. Graphiques non disponibles.");
+  }
+</script>
 </body>
 </html>
