@@ -98,7 +98,17 @@ body.inv .pv{display:none!important}body.inv #sTr th:nth-child(n+8),body.inv #sT
 .sidebar-collapsed #bCollapse{background:var(--ln);color:var(--tx)}
 
 /* Main content adjustment for collapsed sidebar */
-body.sidebar-collapsed main{padding-left:92px}
+body.sidebar-collapsed{
+  padding-left: 0;
+}
+
+body.sidebar-collapsed main{
+  width: calc(100% - 70px);
+  max-width: none;
+  margin: 22px 0 0 70px;
+  padding: 0 12px;
+  box-sizing: border-box;
+}
 
 /* Tooltip for collapsed sidebar navigation items */
 .sidebar-collapsed .nav-btn[data-label]::after,
@@ -131,10 +141,14 @@ body.sidebar-collapsed main{padding-left:92px}
 .sidebar-collapsed #sideBottom button .nav-text{opacity:0}
 
 /* Mobile sidebar hidden when collapsed */
-@media(max-width:850px){
-  body.sidebar-collapsed #sidebar{display:none}
-  body:not(.sidebar-collapsed) #sidebar{display:flex}
-  body.sidebar-collapsed main{padding-left:0}
+@media(max-width:850px) {
+  body.sidebar-collapsed #sidebar { display: none; }
+  body:not(.sidebar-collapsed) #sidebar { display: flex; }
+  body.sidebar-collapsed main {
+    width: 100%;
+    margin: 22px 0 0;
+    padding: 0 12px;
+  }
 }
 
 h1{color:var(--o)}.chart{border-radius:10px}
