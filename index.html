@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Journal de Trading Pro · Comptes en direct</title>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <style>
 :root{--bg:#0b1220;--p:#111c2d;--p2:#172438;--ln:#26364d;--tx:#e8eef7;--mu:#91a0b5;--g:#35c995;--r:#f16d78;--o:#e8b85c;--b:#70a9ff;--side:#0a1424;--side2:#14243a;--shadow:0 12px 32px rgba(0,0,0,.18);color-scheme:dark}
 :root[data-theme="light"]{--bg:#f3f6fb;--p:#ffffff;--p2:#f6f8fc;--ln:#e1e7f0;--tx:#172338;--mu:#69788e;--g:#159b70;--r:#d94e5b;--o:#b47b18;--b:#286ac7;--side:#ffffff;--side2:#edf3fb;--shadow:0 10px 28px rgba(27,48,78,.07);color-scheme:light}
@@ -31,7 +31,7 @@ td input,td select{padding:4px 6px;min-width:90px}
 #adminSel{width:auto;min-width:190px;border-color:var(--o);color:var(--o)}
 #tBoard tr{cursor:pointer}#tBoard tr:hover td{background:var(--p2)}
 .ro td input,.ro td select,.ro #rules input{pointer-events:none;opacity:.6}
-.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--r);margin-right:6px}.dot.on{background:var(--g)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--r);margin-right:6px}.dot.on{background:var(--g)}.dot.away{background:var(--o)}
 .chart{position:relative;height:280px}
 .wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:13px;min-width:900px}
 th{text-align:left;color:var(--mu);font-weight:600;font-size:12px;padding:8px;border-bottom:1px solid var(--ln)}td{padding:9px 8px;border-bottom:1px solid var(--ln)}
@@ -57,26 +57,145 @@ body.inv .pv{display:none!important}body.inv #sTr th:nth-child(n+8),body.inv #sT
 #bMsgN:not(:empty){background:#f0616d;color:#fff;border-radius:9px;padding:0 6px;margin-left:5px;font-size:11px}
 
 /* Navigation latérale et thèmes */
-#sidebar{position:fixed;inset:0 auto 0 0;width:252px;background:var(--side);border-right:1px solid var(--ln);z-index:20;display:flex;flex-direction:column;padding:22px 15px 16px;gap:18px}
-#brand{padding:0 10px 17px;border-bottom:1px solid var(--ln)}
+#sidebar{position:fixed;inset:0 auto 0 0;width:252px;background:var(--side);border-right:1px solid var(--ln);z-index:20;display:flex;flex-direction:column;padding:22px 15px 16px;gap:14px}
+#brand{padding:0 10px 14px;border-bottom:1px solid var(--ln)}
 #brand strong{display:block;font-size:15px;letter-spacing:-.4px;color:var(--tx)}
 #brand small{display:block;color:var(--mu);font-size:11px;margin-top:3px}
-#profile{display:flex;align-items:center;gap:10px;padding:12px 10px;background:var(--side2);border:1px solid var(--ln);border-radius:12px;min-width:0}
-#avatar{width:36px;height:36px;flex:0 0 36px;border-radius:11px;background:linear-gradient(135deg,#e8b85c,#d78a35);color:#182235;display:grid;place-items:center;font-weight:800}
+#profile{display:flex;align-items:center;gap:10px;padding:10px;background:var(--side2);border:1px solid var(--ln);border-radius:12px;min-width:0}
+#avatar{width:34px;height:34px;flex:0 0 34px;border-radius:10px;background:linear-gradient(135deg,#e8b85c,#d78a35);color:#182235;display:grid;place-items:center;font-weight:800}
 #profileText{min-width:0}#profileName{font-size:12px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#profileMeta{font-size:10px;color:var(--mu);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#sideCaption{font-size:10px;letter-spacing:1.2px;color:var(--mu);font-weight:800;padding:0 10px;text-transform:uppercase}
-#tabs{display:flex;flex-direction:column;align-items:stretch;gap:5px;overflow:auto;min-height:0}
-#tabs button{width:100%;text-align:left;border:1px solid transparent;background:transparent;padding:10px 11px;border-radius:9px;font-size:12px}
+#sideCaption{font-size:10px;letter-spacing:1.2px;color:var(--mu);font-weight:800;padding:4px 10px 0;text-transform:uppercase}
+
+.sidebar-collapsed #brand,#sidebar #sideCaption,#sidebar #profileText{opacity:0;width:0;overflow:hidden;white-space:nowrap}
+.sidebar-collapsed #brand{display:none}
+.sidebar-collapsed #profile{opacity:0;min-width:44px}
+.sidebar-collapsed #profile{display:flex;justify-content:center}
+.sidebar-collapsed #profileText{max-width:0}
+.sidebar-collapsed .nav-btn{padding:8px 10px}
+
+.nav-group{display:flex;flex-direction:column;gap:4px}
+.nav-btn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:transparent;border:1px solid transparent;padding:8px 10px;border-radius:9px;font-size:12px;font-weight:700;color:var(--mu);cursor:pointer;transition:all .18px}
+.nav-btn:hover{background:var(--side2);color:var(--tx);border-color:var(--ln)}
+.nav-btn.on{background:var(--side2);color:var(--o);border-color:var(--ln)}
+.nav-icon{font-size:14px;display:inline-grid;place-items:center;width:18px}
+.nav-btn .nav-text{display:inline-block}
+.sidebar-collapsed .nav-btn .nav-text{opacity:0}
+
+#tabs{display:flex;flex-direction:column;align-items:stretch;gap:4px;overflow:auto;min-height:0}
+#tabs button{width:100%;text-align:left;border:1px solid transparent;background:transparent;padding:8px 10px;border-radius:9px;font-size:12px}
 #tabs button.on{background:var(--side2);border-color:var(--ln);color:var(--o)}
 #tabs .dot{width:7px;height:7px}
-#sideBottom{margin-top:auto;border-top:1px solid var(--ln);padding-top:13px;display:grid;gap:8px}
-#bTheme,#bOut{width:100%;display:flex;align-items:center;gap:10px;justify-content:flex-start;background:transparent;border-color:transparent;padding:10px 11px}
+#sideBottom{margin-top:auto;border-top:1px solid var(--ln);padding-top:12px;display:grid;gap:6px}
+#bTheme,#bOut{width:100%;display:flex;align-items:center;gap:10px;justify-content:flex-start;background:transparent;border-color:transparent;padding:8px 10px}
 #bTheme:hover,#bOut:hover{background:var(--side2);border-color:var(--ln)}
 #who{display:none}
 #adminSel{max-width:250px}
+
+/* Collapse toggle button */
+#bCollapse{width:36px;height:36px;padding:6px;border-radius:8px;background:var(--side2);border:1px solid var(--ln);color:var(--mu);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .18s}
+#bCollapse:hover{background:var(--ln);color:var(--tx)}
+#bCollapse span{font-size:12px;font-weight:700}
+.sidebar-collapsed #bCollapse{background:var(--ln);color:var(--tx)}
+
+/* Main content adjustment for collapsed sidebar */
+body.sidebar-collapsed main{padding-left:92px}
+
+/* Tooltip for collapsed sidebar navigation items */
+.sidebar-collapsed .nav-btn[data-label]::after,
+.sidebar-collapsed #tabs button[data-label]::after,
+.sidebar-collapsed #sideBottom button[data-label]::after{
+  content:attr(data-label);
+  position:fixed;
+  top:50%;
+  left:90px;
+  transform:translateY(-50%);
+  background:var(--p);
+  color:var(--tx);
+  padding:6px 12px;
+  border-radius:8px;
+  font-size:12px;
+  font-weight:600;
+  white-space:nowrap;
+  z-index:100;
+  opacity:0;
+  pointer-events:none;
+  transition:opacity .15s;
+  box-shadow:var(--shadow);
+}
+.sidebar-collapsed .nav-btn[data-label]:hover::after,
+.sidebar-collapsed #tabs button[data-label]:hover::after,
+.sidebar-collapsed #sideBottom button[data-label]:hover::after{opacity:1}
+
+/* Hide text in tabs and sideBottom when collapsed */
+.sidebar-collapsed #tabs button .nav-text,
+.sidebar-collapsed #sideBottom button .nav-text{opacity:0}
+
+/* Mobile sidebar hidden when collapsed */
+@media(max-width:850px){
+  body.sidebar-collapsed #sidebar{display:none}
+  body:not(.sidebar-collapsed) #sidebar{display:flex}
+  body.sidebar-collapsed main{padding-left:0}
+}
+
 h1{color:var(--o)}.chart{border-radius:10px}
-@media(max-width:850px){body{padding-left:0;padding-bottom:92px}#sidebar{inset:auto 0 0;width:100%;height:76px;padding:7px 10px;display:flex;flex-direction:row;align-items:center;gap:8px;border-right:0;border-top:1px solid var(--ln)}#brand,#sideCaption,#profile{display:none}#tabs{flex:1;flex-direction:row;overflow-x:auto;overflow-y:hidden;gap:5px}#tabs button{width:auto;white-space:nowrap;flex:0 0 auto;padding:9px 11px}#sideBottom{margin:0;padding:0;border:0;display:flex;gap:4px}#bTheme,#bOut{width:auto;padding:9px}#bTheme span,#bOut span{display:none}header{padding:12px 15px;justify-content:flex-start}main{padding:0 12px;margin:14px auto;gap:12px}.card{padding:14px}}
-@media(max-width:480px){#sidebar{height:68px}body{padding-bottom:82px}#bTheme,#bOut{font-size:0}#bTheme:before{content:"◐";font-size:17px}#bOut:before{content:"↪";font-size:17px}}
+
+/* DAS VOICE & DAS AI Custom Styles */
+.voice-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.voice-card{background:var(--p2);border:1px solid var(--ln);border-radius:12px;padding:16px}
+.user-status-item{display:flex;align-items:center;justify-content:space-between;padding:9px 12px;background:var(--p);border:1px solid var(--ln);border-radius:9px}
+.user-info{display:flex;align-items:center;gap:10px}
+.user-avatar-sm{width:32px;height:32px;border-radius:8px;background:var(--side2);color:var(--o);display:grid;place-items:center;font-weight:800;font-size:12px;border:1px solid var(--ln)}
+.call-active-box{background:linear-gradient(135deg,var(--p2),var(--p));border:1px solid var(--o);border-radius:14px;padding:22px 16px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px}
+.call-timer{font-size:26px;font-weight:800;letter-spacing:1px;font-variant-numeric:tabular-nums;color:var(--tx)}
+.call-controls{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+
+#callModal{position:fixed;inset:0;background:rgba(0,0,0,.65);backdrop-filter:blur(6px);z-index:100;display:grid;place-items:center;padding:20px}
+#callModal[hidden]{display:none!important}
+.call-modal-card{background:var(--p);border:2px solid var(--o);border-radius:16px;padding:24px;max-width:380px;width:100%;text-align:center;box-shadow:var(--shadow);display:flex;flex-direction:column;align-items:center;gap:12px}
+
+.ai-container{display:grid;grid-template-rows:auto 1fr auto;gap:14px;min-height:520px}
+.ai-voice-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;background:var(--p2);border:1px solid var(--ln);border-radius:12px}
+.mic-btn{display:flex;align-items:center;gap:8px;padding:9px 16px;font-size:13px;border-radius:24px;transition:all .2s}
+.mic-btn.listening{background:var(--r);border-color:var(--r);color:#fff;animation:pulse 1.5s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(241,109,120,.4)}70%{box-shadow:0 0 0 10px rgba(241,109,120,0)}100%{box-shadow:0 0 0 0 rgba(241,109,120,0)}}
+.ai-chat-stream{display:flex;flex-direction:column;gap:12px;max-height:400px;overflow-y:auto;padding:12px;background:var(--bg);border:1px solid var(--ln);border-radius:12px}
+.ai-msg{display:flex;gap:10px;max-width:85%;padding:10px 14px;border-radius:12px;font-size:13px;line-height:1.5;word-break:break-word}
+.ai-msg.user{align-self:flex-end;background:var(--side2);border:1px solid var(--ln);color:var(--tx);border-bottom-right-radius:2px}
+.ai-msg.assistant{align-self:flex-start;background:var(--p);border:1px solid var(--b);color:var(--tx);border-bottom-left-radius:2px}
+.ai-msg-avatar{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;font-weight:800;font-size:11px;flex-shrink:0}
+.ai-msg.user .ai-msg-avatar{background:var(--side);color:var(--mu)}
+.ai-msg.assistant .ai-msg-avatar{background:var(--b);color:#101827}
+.chip-group{display:flex;flex-wrap:wrap;gap:6px}
+.chip{background:var(--p2);border:1px solid var(--ln);color:var(--mu);font-size:11px;font-weight:600;padding:5px 10px;border-radius:14px;cursor:pointer;transition:all .15s}
+.chip:hover{border-color:var(--o);color:var(--o);background:var(--p)}
+
+@media(max-width:850px){
+  body{padding-left:0;padding-bottom:92px}
+  #sidebar{inset:auto 0 0;width:100%;height:76px;padding:7px 10px;display:flex;flex-direction:row;align-items:center;gap:8px;border-right:0;border-top:1px solid var(--ln)}
+  #brand,#sideCaption,#profile{display:none}
+  #bCollapse{display:flex}
+  .nav-group{flex-direction:row;gap:4px}
+  .nav-btn{padding:8px 10px;font-size:11px;white-space:nowrap}
+  #tabs{flex:1;flex-direction:row;overflow-x:auto;overflow-y:hidden;gap:5px}
+  #tabs button{width:auto;white-space:nowrap;flex:0 0 auto;padding:9px 11px}
+  #sideBottom{margin:0;padding:0;border:0;display:flex;gap:4px}
+  #bTheme,#bOut{width:auto;padding:9px}
+  #bTheme span,#bOut span{display:none}
+  header{padding:12px 15px;justify-content:flex-start}
+  main{padding:0 12px;margin:14px auto;gap:12px}
+  .card{padding:14px}
+}
+@media(max-width:480px){
+  #sidebar{height:68px}
+  body{padding-bottom:82px}
+  #bTheme,#bOut{font-size:0}
+  #bTheme:before{content:"◐";font-size:17px}
+  #bOut:before{content:"↪";font-size:17px}
+  .nav-btn span:not(.nav-icon){display:none}
+}
+
+/* Collapsed sidebar width */
+body.sidebar-collapsed #sidebar{width:70px}
 
 </style>
 </head>
@@ -99,12 +218,18 @@ h1{color:var(--o)}.chart{border-radius:10px}
   <div id="brand"><strong>DAS EXPERT PRO</strong><small>Trading Journal · Workspace</small></div>
   <div id="profile"><div id="avatar">DA</div><div id="profileText"><div id="profileName">Mon espace</div><div id="profileMeta">Profil connecté</div></div></div>
   <div id="sideCaption">Navigation</div>
+  <button id="bCollapse" type="button" title="Réduire/élargir" aria-label="Basculer mode réduit"><span>≣</span></button>
+  <div class="nav-group">
+    <button class="nav-btn" data-sec="voice" data-label="DAS VOICE" aria-label="DAS VOICE - Appels vocaux"><span class="nav-icon">🎙</span><span class="nav-text">DAS VOICE</span></button>
+    <button class="nav-btn" data-sec="ai" data-label="DAS AI" aria-label="DAS AI - Assistant intelligent"><span class="nav-icon">🤖</span><span class="nav-text">DAS AI</span></button>
+  </div>
   <div id="tabs" class="bar"></div>
   <div id="sideBottom">
-    <button id="bTheme" type="button" aria-label="Changer le thème">◐ <span>Mode clair</span></button>
-    <button id="bOut" type="button">↪ <span>Déconnexion</span></button>
+    <button id="bTheme" type="button" data-label="Changer le thème" aria-label="Changer le thème">◐ <span class="nav-text">Mode clair</span></button>
+    <button id="bOut" type="button" data-label="Déconnexion">↪ <span class="nav-text">Déconnexion</span></button>
   </div>
 </aside>
+</div>
 <header>
   <div class="bar"><select id="adminSel" hidden aria-label="Choisir un trader"></select><button id="bMsg">Messages<span id="bMsgN"></span></button><button id="bAdm" class="pri" hidden>Console admin</button><button id="bHome" hidden>← Mes portefeuilles</button><button id="bCsv" class="pv">Exporter CSV</button></div>
 </header>
@@ -194,6 +319,63 @@ h1{color:var(--o)}.chart{border-radius:10px}
     <h2>Trades clôturés <span class="d pv" id="qNote"></span></h2>
     <div class="wrap"><table><thead><tr><th>Date</th><th>Compte</th><th>Actif</th><th>Sens</th><th>Lots</th><th>Résultat</th><th>R/R</th><th>Setup</th><th>Émotion</th><th>Notes</th></tr></thead><tbody id="tTr"></tbody></table></div>
   </section>
+
+  <section class="card" id="voice" hidden>
+    <h2>DAS VOICE — Appels vocaux entre traders</h2>
+    <div class="voice-grid">
+      <div class="voice-card">
+        <h3 style="margin-bottom:12px">Statut des utilisateurs</h3>
+        <div id="voiceUsers" class="empty">Chargement…</div>
+      </div>
+      <div class="voice-card">
+        <h3 style="margin-bottom:12px">Appel actif</h3>
+        <div id="voiceActive" class="call-active-box">
+          <div style="display:flex;align-items:center;gap:8px;color:var(--mu);font-size:13px">
+            <span class="dot" id="callStatusDot"></span>
+            <span id="callStatusText">Aucun appel en cours</span>
+          </div>
+          <div class="call-timer" id="callTimer" style="display:none">00:00</div>
+          <div class="call-controls" id="callControls" style="display:none">
+            <button class="mic-btn" id="micToggle" aria-label="Couper/Activer le micro">🎤 Micro</button>
+            <button class="pri" id="endCallBtn" aria-label="Raccrocher">📞 Raccrocher</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" id="ai" hidden>
+    <h2>DAS AI — Assistant de trading intelligent</h2>
+    <div class="ai-container">
+      <div class="ai-voice-bar">
+        <div style="display:flex;align-items:center;gap:12px;flex:1">
+          <span style="color:var(--mu);font-size:12px">Mode :</span>
+          <select id="aiMode" style="width:auto;min-width:160px">
+            <option value="chat">💬 Chat</option>
+            <option value="voice">🎙 Voix</option>
+          </select>
+        </div>
+        <button class="mic-btn" id="aiMicBtn" aria-label="Activer la reconnaissance vocale">🎙 Parler</button>
+      </div>
+      <div class="ai-chat-stream" id="aiChatStream" role="log" aria-live="polite">
+        <div class="ai-msg assistant">
+          <div class="ai-msg-avatar">🤖</div>
+          <div>Bonjour ! Je suis votre assistant DAS AI. Comment puis-je vous aider aujourd'hui ?</div>
+        </div>
+      </div>
+      <div class="chip-group" id="aiChips">
+        <button class="chip" data-prompt="Analyse mon journal de trading">📊 Analyser mon journal</button>
+        <button class="chip" data-prompt="Quels sont mes meilleurs setups ?">🎯 Meilleurs setups</button>
+        <button class="chip" data-prompt="Comment améliorer ma gestion du risque ?">⚖️ Gestion du risque</button>
+        <button class="chip" data-prompt="Résume mes trades de ce mois">📈 Résumé mensuel</button>
+        <button class="chip" data-prompt="Détecte mes biais émotionnels">🧠 Biais émotionnels</button>
+      </div>
+      <div class="bar" style="margin-top:8px">
+        <input type="text" id="aiInput" placeholder="Posez votre question…" style="flex:1" aria-label="Votre message">
+        <button class="pri" id="aiSend" aria-label="Envoyer">Envoyer</button>
+      </div>
+    </div>
+  </section>
 </main>
 <aside id="msgp" hidden aria-label="Messagerie">
   <div class="bar" style="justify-content:space-between"><div id="mTabs" class="bar"></div><button id="mClose" aria-label="Fermer">✕</button></div>
@@ -201,12 +383,20 @@ h1{color:var(--o)}.chart{border-radius:10px}
   <div id="mList"></div>
   <div id="mForm" class="bar"><textarea id="mTxt" maxlength="1000" style="min-height:44px;flex:1"></textarea><button id="mSend" class="pri">Envoyer</button></div>
 </aside>
+
+<!-- Incoming Call Modal -->
+<div id="callModal" hidden aria-label="Appel entrant" role="dialog" aria-modal="true">
+  <div class="call-modal-card">
+    <div style="font-size:48px">📞</div>
+    <h3 style="margin:0">Appel entrant</h3>
+    <p style="margin:0;color:var(--mu)">Appel de <b id="incomingCaller"></b></p>
+    <div class="call-controls" style="margin-top:8px">
+      <button class="pri" id="answerCallBtn" style="padding:12px 24px;font-size:14px">✅ Répondre</button>
+      <button id="declineCallBtn" style="padding:12px 24px;font-size:14px;background:var(--r);border-color:var(--r);color:#fff">❌ Refuser</button>
+    </div>
+  </div>
 </div>
 
-
-<script>
-const MSG = { tab:"ann", cat:"trader", dm:null, ann:[], list:[], unsub:null, unA:null, on:false };
-</script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, sendEmailVerification, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
@@ -554,7 +744,8 @@ function draw() {
   const all = Object.keys(A).sort();
   $('tabs').innerHTML = ['ALL', ...all].map(id => {
     const a = A[id], on = id === 'ALL' ? all.some(i => online(A[i])) : online(a);
-    return `<button data-t="${esc(id)}" class="${cur === id ? 'on' : ''}"><span class="dot ${on ? 'on' : ''}"></span>${id === 'ALL' ? 'Tous les comptes' : esc(an(id))}</button>`;
+    const label = id === 'ALL' ? 'Tous les comptes' : esc(an(id));
+    return `<button data-t="${esc(id)}" data-label="${esc(label)}" class="${cur === id ? 'on' : ''}"><span class="dot ${on ? 'on' : ''}"></span><span class="nav-text">${label}</span></button>`;
   }).join('');
   if (cur !== 'ALL' && !A[cur]) cur = 'ALL';
   const ids = cur === 'ALL' ? all : [cur], single = cur !== 'ALL';
@@ -636,7 +827,7 @@ function slTp(p) {
   const rr = sl > 0 && tp > 0 && risk > 0 && rew > 0 ? rew / risk : null;
   return `<td>${sl > 0 ? sl : '—'}</td><td>${tp > 0 ? tp : '—'}</td><td><b>${rr != null ? rr.toFixed(2) + 'R' : '—'}</b></td><td>${al.length ? al.map(x => `<span class="tag sell">${x}</span>`).join(' ') : '<span class="tag buy">OK</span>'}</td>`;
 }
-
+const MSG = { tab:'ann', cat:'trader', dm:null, ann:[], list:[], unsub:null, unA:null, on:false };
 const mk = (...x) => collection(db, ...x);
 const seenKey = () => 'annSeen_' + uid;
 const lsGet = k => { try { return +localStorage.getItem(k) || 0; } catch (_) { return 0; } };
@@ -705,15 +896,667 @@ $('bCsv').onclick = () => {
     rows.map(t => [t.date, (A[t.acct] || {}).name || t.acct, t.asset, t.type, t.lot, t.pnl, t.rr ?? '', t.setup, t.emo, t.notes].map(c).join(',')).join('\n');
   const l = document.createElement('a'); l.href = URL.createObjectURL(new Blob([csv], { type:'text/csv;charset=utf-8' })); l.download = 'journal_' + new Date().toISOString().slice(0, 10) + '.csv'; l.click();
 };
+
+/* ==================== DAS VOICE \u2014 WebRTC Voice Calling ==================== */
+const VOICE = {
+  pc: null,               // RTCPeerConnection
+  localStream: null,      // MediaStream from getUserMedia
+  remoteStream: null,     // MediaStream from remote
+  callDoc: null,          // Firestore document for call signaling
+  callId: null,           // Current call ID
+  isIncoming: false,      // Whether call is incoming
+  peerId: null,           // Remote user UID
+  callStartTime: null,    // Call start timestamp
+  callTimerInterval: null,// Timer interval for call duration
+  micEnabled: true,       // Microphone state
+  initialized: false,     // Whether VOICE has been initialized
+  iceServers: [           // STUN/TURN servers
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:stun1.l.google.com:19302' }
+  ],
+  unsubPresence: null,    // Presence listener
+  unsubCallListener: null // Incoming call listener
+};
+
+/* Initialize WebRTC peer connection */
+VOICE.createPeerConnection = function() {
+  this.pc = new RTCPeerConnection({ iceServers: this.iceServers });
+
+  this.pc.onicecandidate = e => {
+    if (e.candidate && this.callDoc) {
+      this.callDoc.ref.collection('candidates').add({
+        candidate: e.candidate.toJSON(),
+        from: uid,
+        ts: serverTimestamp()
+      }).catch(console.error);
+    }
+  };
+
+  this.pc.ontrack = e => {
+    this.remoteStream = e.streams[0];
+    const audio = new Audio();
+    audio.srcObject = this.remoteStream;
+    audio.autoplay = true;
+    audio.play().catch(console.error);
+  };
+
+  this.pc.onconnectionstatechange = () => {
+    const state = this.pc.connectionState;
+    console.log('WebRTC state:', state);
+    if (state === 'connected') {
+      this.onCallConnected();
+    } else if (state === 'disconnected' || state === 'failed' || state === 'closed') {
+      this.endCall();
+    }
+  };
+};
+
+/* Start outgoing call */
+VOICE.startCall = async function(targetUid) {
+  if (this.pc) return;
+
+  try {
+    // Get user media
+    this.localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+    this.micEnabled = true;
+
+    // Create peer connection
+    this.createPeerConnection();
+    this.localStream.getTracks().forEach(track => this.pc.addTrack(track, this.localStream));
+
+    // Create call document in Firestore
+    const callRef = doc(db, 'calls', `${uid}_${targetUid}_${Date.now()}`);
+    this.callId = callRef.id;
+    this.peerId = targetUid;
+    this.isIncoming = false;
+
+    // Create offer
+    const offer = await this.pc.createOffer();
+    await this.pc.setLocalDescription(offer);
+
+    await setDoc(callRef, {
+      caller: uid,
+      callee: targetUid,
+      status: 'ringing',
+      offer: offer.toJSON(),
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp()
+    });
+
+    this.callDoc = { ref: callRef };
+
+    // Listen for answer
+    this.unsubCallListener = onSnapshot(callRef, async snap => {
+      if (!snap.exists()) return;
+      const data = snap.data();
+      if (data.status === 'answered' && data.answer && !this.pc.currentRemoteDescription) {
+        await this.pc.setRemoteDescription(new RTCSessionDescription(data.answer));
+      }
+      if (data.status === 'ended') {
+        this.endCall();
+      }
+      // Handle ICE candidates from remote
+      if (data.candidates) {
+        // Candidates are handled via subcollection listener
+      }
+    });
+
+    // Listen for ICE candidates from remote
+    this.unsubCandidates = onSnapshot(collection(callRef, 'candidates'), snap => {
+      snap.docChanges().forEach(change => {
+        if (change.type === 'added' && change.doc.data().from !== uid) {
+          const cand = change.doc.data().candidate;
+          this.pc.addIceCandidate(new RTCIceCandidate(cand)).catch(console.error);
+        }
+      });
+    });
+
+    this.updateCallUI('ringing', `Appel vers ${lab(targetUid)}\u2026`);
+
+  } catch (err) {
+    console.error('Call error:', err);
+    alert('Impossible de d\u00e9marrer l\'appel : ' + err.message);
+    this.cleanup();
+  }
+};
+
+/* Answer incoming call */
+VOICE.answerCall = async function(callDoc) {
+  try {
+    this.localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+    this.micEnabled = true;
+
+    this.createPeerConnection();
+    this.localStream.getTracks().forEach(track => this.pc.addTrack(track, this.localStream));
+
+    this.callDoc = callDoc;
+    this.callId = callDoc.id;
+    this.peerId = callDoc.data().caller;
+    this.isIncoming = true;
+
+    // Set remote offer
+    await this.pc.setRemoteDescription(new RTCSessionDescription(callDoc.data().offer));
+
+    // Create answer
+    const answer = await this.pc.createAnswer();
+    await this.pc.setLocalDescription(answer);
+
+    await setDoc(callDoc.ref, {
+      status: 'answered',
+      answer: answer.toJSON(),
+      updatedAt: serverTimestamp()
+    }, { merge: true });
+
+    // Listen for ICE candidates
+    this.unsubCandidates = onSnapshot(collection(callDoc.ref, 'candidates'), snap => {
+      snap.docChanges().forEach(change => {
+        if (change.type === 'added' && change.doc.data().from !== uid) {
+          const cand = change.doc.data().candidate;
+          this.pc.addIceCandidate(new RTCIceCandidate(cand)).catch(console.error);
+        }
+      });
+    });
+
+    // Listen for call end
+    this.unsubCallListener = onSnapshot(callDoc.ref, snap => {
+      if (snap.exists() && snap.data().status === 'ended') {
+        this.endCall();
+      }
+    });
+
+    this.updateCallUI('connecting', 'Connexion\u2026');
+
+  } catch (err) {
+    console.error('Answer error:', err);
+    alert('Erreur lors de la r\u00e9ponse : ' + err.message);
+    this.cleanup();
+  }
+};
+
+/* Called when WebRTC connection is established */
+VOICE.onCallConnected = function() {
+  this.callStartTime = Date.now();
+  this.updateCallUI('connected', `En appel avec ${lab(this.peerId)}`);
+  this.startCallTimer();
+  $('callControls').style.display = 'flex';
+  $('micToggle').textContent = '\ud83c\udfa4 Micro';
+  $('micToggle').classList.remove('muted');
+};
+
+/* Update call UI state */
+VOICE.updateCallUI = function(state, text) {
+  $('callStatusText').textContent = text;
+  const dot = $('callStatusDot');
+  dot.className = 'dot';
+
+  switch (state) {
+    case 'ringing':
+    case 'connecting':
+      dot.classList.add('on'); // reuse green for connecting
+      dot.style.background = 'var(--o)';
+      $('callTimer').style.display = 'none';
+      break;
+    case 'connected':
+      dot.classList.add('on');
+      dot.style.background = 'var(--g)';
+      $('callTimer').style.display = 'block';
+      break;
+  }
+};
+
+/* Start call duration timer */
+VOICE.startCallTimer = function() {
+  this.callTimerInterval = setInterval(() => {
+    if (!this.callStartTime) return;
+    const elapsed = Math.floor((Date.now() - this.callStartTime) / 1000);
+    const m = String(Math.floor(elapsed / 60)).padStart(2, '0');
+    const s = String(elapsed % 60).padStart(2, '0');
+    $('callTimer').textContent = `${m}:${s}`;
+  }, 1000);
+};
+
+/* Toggle microphone */
+VOICE.toggleMic = function() {
+  if (!this.localStream) return;
+  this.micEnabled = !this.micEnabled;
+  this.localStream.getAudioTracks().forEach(track => track.enabled = this.micEnabled);
+  $('micToggle').textContent = this.micEnabled ? '\ud83c\udfa4 Micro' : '\ud83d\udd07 Muet';
+  $('micToggle').classList.toggle('muted', !this.micEnabled);
+};
+
+/* End call */
+VOICE.endCall = function() {
+  if (this.callDoc && this.callDoc.ref) {
+    setDoc(this.callDoc.ref, { status: 'ended', updatedAt: serverTimestamp() }, { merge: true }).catch(() => {});
+  }
+  this.cleanup();
+  this.updateCallUI('idle', 'Aucun appel en cours');
+  $('callControls').style.display = 'none';
+  $('callTimer').style.display = 'none';
+  $('callTimer').textContent = '00:00';
+};
+
+/* Cleanup resources */
+VOICE.cleanup = function() {
+  if (this.localStream) {
+    this.localStream.getTracks().forEach(t => t.stop());
+    this.localStream = null;
+  }
+  if (this.pc) {
+    this.pc.close();
+    this.pc = null;
+  }
+  if (this.unsubCallListener) { this.unsubCallListener(); this.unsubCallListener = null; }
+  if (this.unsubCandidates) { this.unsubCandidates(); this.unsubCandidates = null; }
+  if (this.callTimerInterval) { clearInterval(this.callTimerInterval); this.callTimerInterval = null; }
+  this.callDoc = null;
+  this.callId = null;
+  this.peerId = null;
+  this.isIncoming = false;
+  this.callStartTime = null;
+};
+
+/* Presence system - track online users */
+VOICE.initPresence = function() {
+  // Set own presence
+  const presenceRef = doc(db, 'presence', uid);
+  setDoc(presenceRef, {
+    uid,
+    status: 'online',
+    lastSeen: serverTimestamp(),
+    displayName: lab(uid) || uid,
+    email: auth.currentUser?.email
+  }, { merge: true });
+
+  // Update on visibility change
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      setDoc(presenceRef, { status: 'away', lastSeen: serverTimestamp() }, { merge: true });
+    } else {
+      setDoc(presenceRef, { status: 'online', lastSeen: serverTimestamp() }, { merge: true });
+    }
+  });
+
+  // Listen for all users' presence
+  this.unsubPresence = onSnapshot(collection(db, 'presence'), snap => {
+    const users = [];
+    snap.forEach(doc => {
+      const data = doc.data();
+      if (data.uid !== uid) {
+        users.push(data);
+      }
+    });
+    this.renderUserList(users);
+  });
+};
+
+/* Render user status list */
+VOICE.renderUserList = function(users) {
+  const container = $('voiceUsers');
+  if (!users.length) {
+    container.innerHTML = '<div class="empty">Aucun autre utilisateur connect\u00e9</div>';
+    return;
+  }
+
+  container.innerHTML = users.map(u => {
+    const status = u.status || 'offline';
+    const statusClass = status === 'online' ? 'on' : status === 'away' ? 'away' : 'offline';
+    const statusText = status === 'online' ? 'En ligne' : status === 'away' ? 'Absent' : 'Hors ligne';
+    const statusColor = status === 'online' ? 'var(--g)' : status === 'away' ? 'var(--o)' : 'var(--r)';
+    const initials = (u.displayName || u.email || 'U').trim().split(/[\s@._-]+/).filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase() || 'U';
+
+    return `
+      <div class="user-status-item">
+        <div class="user-info">
+          <div class="user-avatar-sm">${esc(initials)}</div>
+          <div>
+            <div style="font-weight:600">${esc(u.displayName || u.email || u.uid)}</div>
+            <div style="font-size:11px;color:var(--mu)">${esc(u.email || '')}</div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span class="dot ${statusClass}" style="background:${statusColor}"></span>
+          <span style="font-size:11px;color:var(--mu)">${statusText}</span>
+          ${status === 'online' ? `<button class="nav-btn" style="padding:6px 10px;font-size:11px" data-call="${esc(u.uid)}">\ud83d\udcde Appeler</button>` : ''}
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  // Add click handlers for call buttons
+  container.querySelectorAll('[data-call]').forEach(btn => {
+    btn.onclick = () => VOICE.startCall(btn.dataset.call);
+  });
+};
+
+/* Listen for incoming calls */
+VOICE.listenForCalls = function() {
+  const q = query(collection(db, 'calls'), where('callee', '==', uid), where('status', '==', 'ringing'));
+  this.unsubIncoming = onSnapshot(q, snap => {
+    snap.docChanges().forEach(change => {
+      if (change.type === 'added' && !this.pc) {
+        this.showIncomingCall(change.doc);
+      }
+    });
+  });
+};
+
+/* Show incoming call modal */
+VOICE.showIncomingCall = function(callDoc) {
+  const data = callDoc.data();
+  $('callModal').hidden = false;
+  $('callModal').dataset.callId = callDoc.id;
+  document.getElementById('incomingCaller').textContent = lab(data.caller) || data.caller;
+  document.getElementById('incomingCaller').dataset.uid = data.caller;
+
+  // Store reference for answer/decline
+  this.pendingCallDoc = callDoc;
+};
+
+/* Answer incoming call from modal */
+VOICE.answerIncoming = function() {
+  if (this.pendingCallDoc) {
+    this.answerCall(this.pendingCallDoc);
+    $('callModal').hidden = true;
+    this.pendingCallDoc = null;
+  }
+};
+
+/* Decline incoming call */
+VOICE.declineIncoming = function() {
+  if (this.pendingCallDoc) {
+    setDoc(this.pendingCallDoc.ref, { status: 'ended', updatedAt: serverTimestamp() }).catch(() => {});
+    $('callModal').hidden = true;
+    this.pendingCallDoc = null;
+  }
+};
+
+/* Initialize DAS VOICE */
+VOICE.init = function() {
+  this.initPresence();
+  this.listenForCalls();
+
+  // UI Event handlers
+  $('micToggle').onclick = () => this.toggleMic();
+  $('endCallBtn').onclick = () => this.endCall();
+
+  // Modal buttons
+  document.getElementById('answerCallBtn').onclick = () => this.answerIncoming();
+  document.getElementById('declineCallBtn').onclick = () => this.declineIncoming();
+};
+
+/* ==================== DAS AI \u2014 Intelligent Assistant ==================== */
+const AI = {
+  mode: 'chat',           // 'chat' or 'voice'
+  isListening: false,     // Speech recognition active
+  recognition: null,      // SpeechRecognition instance
+  chatHistory: [],        // Conversation history
+  abortController: null,  // For streaming cancellation
+  initialized: false      // Whether AI has been initialized
+};
+
+/* Initialize Speech Recognition */
+AI.initSpeech = function() {
+  if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+    console.warn('Speech Recognition not supported');
+    $('aiMicBtn').style.display = 'none';
+    return;
+  }
+
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  this.recognition = new SpeechRecognition();
+  this.recognition.lang = 'fr-FR';
+  this.recognition.continuous = false;
+  this.recognition.interimResults = true;
+
+  this.recognition.onstart = () => {
+    this.isListening = true;
+    $('aiMicBtn').classList.add('listening');
+    $('aiMicBtn').textContent = '\ud83d\udd34 \u00c9coute\u2026';
+  };
+
+  this.recognition.onresult = e => {
+    const transcript = Array.from(e.results)
+      .map(r => r[0].transcript)
+      .join('');
+
+    if (e.results[0].isFinal) {
+      this.sendMessage(transcript);
+    }
+  };
+
+  this.recognition.onerror = e => {
+    console.error('Speech error:', e.error);
+    this.stopListening();
+  };
+
+  this.recognition.onend = () => {
+    this.stopListening();
+  };
+};
+
+/* Start voice input */
+AI.startListening = function() {
+  if (!this.recognition) return;
+  try {
+    this.recognition.start();
+  } catch (e) {
+    console.error('Speech start error:', e);
+  }
+};
+
+/* Stop voice input */
+AI.stopListening = function() {
+  this.isListening = false;
+  $('aiMicBtn').classList.remove('listening');
+  $('aiMicBtn').textContent = '\ud83c\udf99 Parler';
+};
+
+/* Toggle voice input */
+AI.toggleListening = function() {
+  if (this.isListening) {
+    this.recognition?.stop();
+  } else {
+    this.startListening();
+  }
+};
+
+/* Add message to chat stream */
+AI.addMessage = function(role, content) {
+  const stream = $('aiChatStream');
+  const div = document.createElement('div');
+  div.className = `ai-msg ${role === 'user' ? 'user' : 'assistant'}`;
+  div.innerHTML = `
+    <div class="ai-msg-avatar">${role === 'user' ? '\ud83d\udc64' : '\ud83e\udd16'}</div>
+    <div>${esc(content)}</div>
+  `;
+  stream.appendChild(div);
+  stream.scrollTop = stream.scrollHeight;
+  this.chatHistory.push({ role, content });
+};
+
+/* Send message to AI backend */
+AI.sendMessage = async function(text) {
+  if (!text.trim()) return;
+
+  this.addMessage('user', text);
+  $('aiInput').value = '';
+  $('aiSend').disabled = true;
+  $('aiSend').textContent = '\u2026';
+
+  // Show typing indicator
+  const typingDiv = document.createElement('div');
+  typingDiv.className = 'ai-msg assistant';
+  typingDiv.id = 'aiTyping';
+  typingDiv.innerHTML = '<div class="ai-msg-avatar">\ud83e\udd16</div><div><span class="dot on" style="animation: pulse 1s infinite"></span> R\u00e9flexion\u2026</div>';
+  $('aiChatStream').appendChild(typingDiv);
+  $('aiChatStream').scrollTop = $('aiChatStream').scrollHeight;
+
+  try {
+    // Get current user's ID token for authentication
+    const currentUser = auth.currentUser;
+    const idToken = currentUser ? await currentUser.getIdToken() : null;
+
+    const response = await fetch('/api/ai-chat', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(idToken && { 'Authorization': `Bearer ${idToken}` })
+      },
+      body: JSON.stringify({
+        message: text,
+        history: this.chatHistory.slice(-10), // Last 10 messages
+        userContext: {
+          uid,
+          viewUid,
+          spaces: S,
+          accounts: A,
+          trades: T,
+          isAdmin
+        }
+      })
+    });
+
+    const typingEl = $('aiTyping');
+    if (typingEl) typingEl.remove();
+
+    if (!response.ok) throw new Error('Erreur serveur');
+
+    const data = await response.json();
+    this.addMessage('assistant', data.response || 'Je n\'ai pas pu g\u00e9n\u00e9rer de r\u00e9ponse.');
+
+  } catch (err) {
+    console.error('AI error:', err);
+    const typingEl = $('aiTyping');
+    if (typingEl) typingEl.remove();
+    this.addMessage('assistant', 'D\u00e9sol\u00e9, une erreur est survenue. Veuillez r\u00e9essayer.');
+  } finally {
+    $('aiSend').disabled = false;
+    $('aiSend').textContent = 'Envoyer';
+  }
+};
+
+/* Handle chip click */
+AI.handleChip = function(prompt) {
+  if (AI.mode === 'voice') {
+    // In voice mode, just send as text for now
+    AI.sendMessage(prompt);
+  } else {
+    AI.sendMessage(prompt);
+  }
+};
+
+/* Initialize DAS AI */
+AI.init = function() {
+  this.initSpeech();
+
+  // Mode selector
+  $('aiMode').onchange = e => {
+    this.mode = e.target.value;
+  };
+
+  // Mic button
+  $('aiMicBtn').onclick = () => this.toggleListening();
+
+  // Send button
+  $('aiSend').onclick = () => this.sendMessage($('aiInput').value);
+
+  // Enter key in input
+  $('aiInput').onkeydown = e => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      this.sendMessage($('aiInput').value);
+    }
+  };
+
+  // Chip buttons
+  $('aiChips').onclick = e => {
+    const chip = e.target.closest('.chip');
+    if (chip && chip.dataset.prompt) {
+      this.handleChip(chip.dataset.prompt);
+    }
+  };
+};
+
+/* ==================== Section Routing ==================== */
+let currentSection = 'home';
+
+function showSection(sectionId) {
+  // Hide all sections
+  document.querySelectorAll('main > section').forEach(s => s.hidden = true);
+  document.querySelectorAll('.nav-btn[data-sec]').forEach(b => b.classList.remove('on'));
+
+  // Track previous section for cleanup
+  const previousSection = currentSection;
+
+  // Show selected section
+  const section = $(sectionId);
+  if (section) {
+    section.hidden = false;
+    currentSection = sectionId;
+  }
+
+  // Update nav button
+  const btn = document.querySelector(`.nav-btn[data-sec="${sectionId}"]`);
+  if (btn) btn.classList.add('on');
+
+  // Update body classes
+  document.body.classList.remove('home');
+  if (sectionId === 'home') document.body.classList.add('home');
+
+  // Initialize section-specific logic
+  if (sectionId === 'voice' && !VOICE.initialized) {
+    VOICE.init();
+    VOICE.initialized = true;
+  }
+  if (sectionId === 'ai' && !AI.initialized) {
+    AI.init();
+    AI.initialized = true;
+  }
+
+  // Cleanup when leaving voice section
+  if (previousSection === 'voice' && sectionId !== 'voice') {
+    VOICE.endCall();
+  }
+
+  window.scrollTo(0, 0);
+}
+
+/* Initialize section routing */
+document.querySelectorAll('.nav-btn[data-sec]').forEach(btn => {
+  btn.onclick = () => showSection(btn.dataset.sec);
+});
+
+/* Also handle home button in header */
+if ($('bHome')) {
+  $('bHome').onclick = () => showSection('home');
+}
+
+/* ==================== Sidebar Collapse Toggle ==================== */
+const SIDEBAR_KEY = 'dasexpertpro-sidebar-collapsed';
+
+function toggleSidebarCollapse() {
+  const isCollapsed = document.body.classList.toggle('sidebar-collapsed');
+  try { localStorage.setItem(SIDEBAR_KEY, isCollapsed ? 'collapsed' : 'expanded'); } catch (_) {}
+  render();
+}
+
+/* Load saved sidebar state */
+function initSidebarState() {
+  let saved = false; // Default is expanded
+  try { saved = localStorage.getItem(SIDEBAR_KEY) === 'collapsed'; } catch (_) {}
+  if (saved) {
+    document.body.classList.add('sidebar-collapsed');
+  }
+}
+
+/* Initialize collapse button */
+if ($('bCollapse')) {
+  $('bCollapse').onclick = toggleSidebarCollapse;
+}
+initSidebarState();
 </script>
 
 <!-- Stable Firebase Hosting redeploy: 2026-11-28 -->
-
-<script src="chart.umd.min.js"></script>
-<script>
-  if (typeof window.Chart === "undefined") {
-    console.error("Chart.js failed to load. Graphiques non disponibles.");
-  }
-</script>
 </body>
 </html>
