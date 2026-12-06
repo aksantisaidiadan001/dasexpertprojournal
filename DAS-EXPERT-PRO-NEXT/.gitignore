@@ -1,0 +1,36 @@
+# Database files
+data/*.db
+data/*.db-shm
+data/*.db-wal
+*.db
+*.sqlite
+*.sqlite3
+
+# Python environment
+.venv
+venv
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Node modules
+node_modules/
+
+# Environment variables & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+
+# OS generated files
+.DS_Store
+.Look
+Thumbs.db
+
+# Test files and reports
+.coverage
+htmlcov
+.inventory
+reports/
