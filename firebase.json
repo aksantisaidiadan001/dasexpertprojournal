@@ -18,7 +18,29 @@
       {
         "source": "**",
         "destination": "/index.html"
+      },
+      {
+        "source": "/api/**",
+        "function": "aiChat"
       }
     ]
+  },
+  "functions": {
+    "source": "functions",
+    "engine": "nodejs20"
+  },
+  "emulators": {
+    "functions": {
+      "port": 5004
+    },
+    "auth": {
+      "port": 9099
+    },
+    "firestore": {
+      "port": 8080
+    },
+    "hub": {
+      "port": 4403
+    }
   }
 }
