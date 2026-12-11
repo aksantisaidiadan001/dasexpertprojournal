@@ -16,6 +16,7 @@
 #property strict
 
 input group "--- Firebase Auth ---"
+input string InpFirebaseApiKey = "";    // Clé Web API du projet Firebase trading-das
 input string InpEmail           = "";   // Votre e-mail de connexion au journal
 input string InpPassword        = "";   // Votre mot de passe du journal
 input group "--- Synchronisation ---"
@@ -23,7 +24,6 @@ input int    InpSyncSeconds     = 15;   // Compte + positions + suivi SL/TP
 input int    InpSnapshotSeconds = 60;   // Courbe en direct + trades clôturés
 input int    InpHistoryDays     = 30;   // Historique envoyé au premier lancement
 
-const string API_KEY    = "AIzaSyDFfsaI85dsAfAqigH0HyKgcGzNuTDQGG8";
 const string PROJECT_ID = "trading-das";
 
 string   g_uid = "", g_idToken = "";
@@ -96,8 +96,13 @@ string StrF(string k, string v) { return "\"" + k + "\":{\"stringValue\":\"" + J
 bool SignIn()
 {
    string resp;
+   if(StringLen(InpFirebaseApiKey) < 20)
+   {
+      Print("Clé API Firebase absente ou invalide : renseigne InpFirebaseApiKey dans les paramètres de l'EA.");
+      return false;
+   }
    string body = "{\"email\":\"" + JsonEsc(InpEmail) + "\",\"password\":\"" + JsonEsc(InpPassword) + "\",\"returnSecureToken\":true}";
-   int code = Http("POST", "https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=" + API_KEY, body, resp, false);
+   int code = Http("POST", "https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=" + InpFirebaseApiKey, body, resp, false);
    if(code != 200)
    {
       Print("Echec connexion Firebase (code ", code, ") : ", JsonGet(resp, "message"));
