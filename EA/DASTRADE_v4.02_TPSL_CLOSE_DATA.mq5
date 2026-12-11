@@ -404,8 +404,9 @@ void SyncTrades()
          if(ReadFirestoreDouble(ptrackResp,"tp0",v) && MathAbs(v)>1e-10) tp0=v;
          if(ReadFirestoreDouble(ptrackResp,"slLive",v) && MathAbs(v)>1e-10) slFinal=v;
          if(ReadFirestoreDouble(ptrackResp,"tpLive",v) && MathAbs(v)>1e-10) tpFinal=v;
-         if(ReadFirestoreBool(ptrackResp,"isBE",b)) isBE=b;
       }
+      // Regle demandee : BE = oui si et seulement si le SL final est positif.
+      isBE = (slFinal > 1e-10);
       if(MathAbs(sl0) > 1e-10)
       {
          double risk = MathAbs(openPx - sl0);
