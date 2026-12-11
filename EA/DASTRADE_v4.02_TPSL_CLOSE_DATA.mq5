@@ -273,6 +273,35 @@ void TrackPositions()
 
       if(MathAbs(sl-psl)>1e-10 || MathAbs(tp-ptp)>1e-10)
       {
+         // Capturer le premier SL/TP manuel non nul, meme si la position
+         // etait deja suivie et avait ete ouverte sans SL/TP.
+         string levelResp="";
+         int levelCode=Http("GET",base,"",levelResp,true);
+         if(levelCode==200)
+         {
+            double savedSL=0, savedTP=0;
+            bool hasSL=ReadFirestoreDouble(levelResp,"sl0",savedSL);
+            bool hasTP=ReadFirestoreDouble(levelResp,"tp0",savedTP);
+            string initialFields="", initialMasks="";
+            if((!hasSL || MathAbs(savedSL)<1e-10) && MathAbs(sl)>1e-10)
+            {
+               initialFields+=NumF("sl0",sl,dg)+",";
+               initialMasks+=(initialMasks=="" ? "" : ",")+"sl0";
+            }
+            if((!hasTP || MathAbs(savedTP)<1e-10) && MathAbs(tp)>1e-10)
+            {
+               initialFields+=NumF("tp0",tp,dg)+",";
+               initialMasks+=(initialMasks=="" ? "" : ",")+"tp0";
+            }
+            if(initialMasks!="")
+            {
+               string initialBody="{\"fields\":{" + initialFields + IntF("updatedAt",(long)TimeGMT()) + "}}";
+               int initialCode=Http("PATCH",base+Mask(initialMasks+",updatedAt"),initialBody,resp,true);
+               if(initialCode!=200) Print("Erreur capture premier SL/TP manuel (code ",initialCode,") : ",resp);
+            }
+         }
+         else Print("Erreur lecture ptrack avant capture SL/TP (code ",levelCode,") : ",levelResp);
+
          string ev="{\"fields\":{" + IntF("t",(long)TimeGMT()) + "," + NumF("sl",sl,dg) + "," + NumF("tp",tp,dg) + "}}";
          Http("POST",base+"/changes",ev,resp,true);
          string up="{\"fields\":{" + NumF("slLive",sl,dg) + "," + NumF("tpLive",tp,dg) + "," + IntF("updatedAt",(long)TimeGMT()) + "}}";
