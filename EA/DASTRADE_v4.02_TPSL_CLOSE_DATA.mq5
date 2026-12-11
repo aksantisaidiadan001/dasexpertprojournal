@@ -377,11 +377,11 @@ void SyncTrades()
          if(ReadFirestoreDouble(ptrackResp,"tpLive",v) && MathAbs(v)>1e-10) tpFinal=v;
          if(ReadFirestoreBool(ptrackResp,"isBE",b)) isBE=b;
       }
-      if(MathAbs(sl0)>1e-10)
+      if(MathAbs(sl0) > 1e-10)
       {
-         double risk=(dir=="BUY") ? openPx-sl0 : sl0-openPx;
-         double reward=(dir=="BUY") ? closePx-openPx : openPx-closePx;
-         if(risk>0) rr=reward/risk;
+         double risk = MathAbs(openPx - sl0);
+         double reward = (dir == "BUY") ? (closePx - openPx) : (openPx - closePx);
+         if(risk > 1e-10) rr = reward / risk;
       }
 
       string body = "{\"fields\":{" + StrF("date", date) + "," + IntF("closeTime", (long)dt - off) + "," + StrF("asset", sym) + "," +
