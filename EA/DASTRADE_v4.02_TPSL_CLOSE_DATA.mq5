@@ -23,7 +23,7 @@ input int    InpSyncSeconds     = 15;   // Compte + positions + suivi SL/TP
 input int    InpSnapshotSeconds = 60;   // Courbe en direct + trades clôturés
 input int    InpHistoryDays     = 30;   // Historique envoyé au premier lancement
 
-const string API_KEY    = "REUSE_THE_KEY_FROM_V4_01";
+const string API_KEY    = "AIzaSyDfsaI85dsAqigH0HyKgGzNuTDQGQG8";
 const string PROJECT_ID = "trading-das";
 
 string   g_uid = "", g_idToken = "";
