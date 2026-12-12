@@ -192,7 +192,7 @@ h1{color:var(--o)}.chart{border-radius:10px}
 
   <section class="card" id="sTr">
     <h2>Trades clôturés <span class="d pv" id="qNote"></span></h2>
-    <div class="wrap"><table><thead><tr><th>Date</th><th>Compte</th><th>Actif</th><th>Sens</th><th>Lots</th><th>Résultat</th><th>R/R</th><th>Setup</th><th>Émotion</th><th>Notes</th></tr></thead><tbody id="tTr"></tbody></table></div>
+    <div class="wrap"><table><thead><tr><th>Date</th><th>Compte</th><th>Actif</th><th>Sens</th><th>Lots</th><th>Résultat</th><th>SL initial</th><th>TP initial</th><th>BE</th><th>SL final</th><th>TP final</th><th>R/R réalisé</th><th>Setup</th><th>Émotion</th><th>Notes</th></tr></thead><tbody id="tTr"></tbody></table></div>
   </section>
 </main>
 <aside id="msgp" hidden aria-label="Messagerie">
@@ -238,7 +238,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const fmt = n => (n < 0 ? '-' : '') + '$' + Math.abs(n).toLocaleString('fr-FR', {minimumFractionDigits:2, maximumFractionDigits:2});
 const sg = n => (n > 0 ? '+' : '') + fmt(n);
 const cl = n => n > 0 ? 'g' : n < 0 ? 'r' : '';
-const A = {}, T = {}, N = {}, U = {}; let cur = 'ALL', started = false, raf = 0;
+const A = {}, T = {}, N = {}, U = {}, D = {}, R = {}; let cur = 'ALL', started = false, raf = 0;
 const render = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(draw); };
 
 const msg = c => ({ 'auth/invalid-credential':'Identifiants incorrects.', 'auth/wrong-password':'Identifiants incorrects.', 'auth/user-not-found':'Identifiants incorrects.',
@@ -489,12 +489,21 @@ function invCard(eq, start, a) {
 }
 
 function norm(id, acct, t) {
+  const pid = String(t.posId || id), p = (R[acct] || {})[pid] || {};
+  const level = (a, b) => { const x = Number(a); if (Number.isFinite(x) && x > 1e-10) return x; const y = Number(b); return Number.isFinite(y) && y > 1e-10 ? y : 0; };
+  const sl0 = level(t.sl0, p.sl0), tp0 = level(t.tp0, p.tp0);
+  const slFinal = level(t.slFinal, p.slLive), tpFinal = level(t.tpFinal, p.tpLive);
+  const openPx = Number(t.openPrice) || Number(p.openPrice) || 0, closePx = Number(t.closePrice) || 0;
+  const risk = sl0 > 0 && openPx > 0 ? Math.abs(openPx - sl0) : 0;
+  const reward = t.type === 'BUY' ? closePx - openPx : openPx - closePx;
+  const savedRR = t.rr == null ? NaN : Number(t.rr);
+  const rr = Number.isFinite(savedRR) && (savedRR !== 0 || !risk) ? savedRR : (risk > 1e-10 && closePx > 0 ? reward / risk : null);
   return { id, acct, date: t.date || '', ts: Number(t.closeTime) || 0, asset: t.asset || '', type: t.type === 'SELL' ? 'SELL' : 'BUY', lot: Number(t.lotSize) || 0,
-    pnl: Number(t.pnl) || 0, rr: t.rr == null ? null : Number(t.rr), emo: t.emotion || '', setup: t.setup || '', notes: t.notes || '' };
+    pnl: Number(t.pnl) || 0, sl0, tp0, slFinal, tpFinal, be: slFinal > 1e-10, rr, emo: t.emotion || '', setup: t.setup || '', notes: t.notes || '' };
 }
 let unsubAcc = null;
 function clearData() {
-  if (unsubAcc) unsubAcc(); unsubAcc = null; Object.values(U).forEach(a => a.forEach(f => f())); [A, T, N, U].forEach(o => Object.keys(o).forEach(k => delete o[k]));
+  if (unsubAcc) unsubAcc(); unsubAcc = null; Object.values(U).forEach(a => a.forEach(f => f())); [A, T, N, U, D, R].forEach(o => Object.keys(o).forEach(k => delete o[k]));
   msgOff(); started = false; cur = 'ALL'; $('tTr').innerHTML = ''; $('tPos').innerHTML = ''; $('tabs').innerHTML = '';
 }
 function stop() {
@@ -517,7 +526,8 @@ function start() {
 function attach(id) {
   if (U[id]) return;
   U[id] = [
-    onSnapshot(collection(db, ...P('accounts', id, 'trades')), s => { T[id] = s.docs.map(d => norm(d.id, id, d.data())); render(); }),
+    onSnapshot(collection(db, ...P('accounts', id, 'trades')), s => { D[id] = s.docs.map(d => ({ id:d.id, data:d.data() })); T[id] = D[id].map(x => norm(x.id, id, x.data)); render(); }),
+    onSnapshot(collection(db, ...P('accounts', id, 'ptrack')), s => { R[id] = {}; s.forEach(d => { R[id][d.id] = d.data(); }); T[id] = (D[id] || []).map(x => norm(x.id, id, x.data)); render(); }),
     onSnapshot(query(collection(db, ...P('accounts', id, 'snapshots')), orderBy('t', 'desc'), limit(600)), s => { N[id] = s.docs.map(d => d.data()).reverse(); render(); })
   ];
 }
@@ -597,11 +607,11 @@ function draw() {
   $('qNote').textContent = '';
   const opt = (v, arr) => arr.map(x => `<option ${x === v ? 'selected' : ''}>${x}</option>`).join('');
   $('tTr').innerHTML = shown.length ? shown.map(t => `<tr data-a="${esc(t.acct)}" data-i="${esc(t.id)}"><td>${esc(t.date)}</td><td>${esc(an(t.acct))}</td><td><b>${esc(t.asset)}</b></td>
-    <td><span class="tag ${t.type === 'BUY' ? 'buy' : 'sell'}">${t.type}</span></td><td>${t.lot}</td><td class="${cl(t.pnl)}"><b>${sg(t.pnl)}</b></td><td>${t.rr != null ? t.rr.toFixed(1) + 'R' : '—'}</td>
+    <td><span class="tag ${t.type === 'BUY' ? 'buy' : 'sell'}">${t.type}</span></td><td>${t.lot}</td><td class="${cl(t.pnl)}"><b>${sg(t.pnl)}</b></td><td>${t.sl0 > 0 ? esc(String(t.sl0)) : '—'}</td><td>${t.tp0 > 0 ? esc(String(t.tp0)) : '—'}</td><td>${t.be ? 'OUI' : 'NON'}</td><td>${t.slFinal > 0 ? esc(String(t.slFinal)) : '—'}</td><td>${t.tpFinal > 0 ? esc(String(t.tpFinal)) : '—'}</td><td>${t.rr != null && Number.isFinite(t.rr) ? t.rr.toFixed(2) + 'R' : '—'}</td>
     <td><input data-f="setup" value="${esc(t.setup)}" placeholder="OB, FVG…"></td>
     <td><select data-f="emotion">${opt(t.emo, ['', 'Calme', 'Impatient', 'FOMO', 'Revenge', 'Stressé'])}</select></td>
     <td><input data-f="notes" value="${esc(t.notes)}" placeholder="Notes"></td></tr>`).join('')
-    : '<tr><td colspan="10" class="empty">Aucun trade. Les trades clôturés arrivent automatiquement depuis votre EA.</td></tr>';
+    : '<tr><td colspan="15" class="empty">Aucun trade. Les trades clôturés arrivent automatiquement depuis votre EA.</td></tr>';
 }
 const online = a => a && (Date.now() / 1000 - (+a.updatedAt || 0)) < 150;
 const ago = a => { const s = Date.now() / 1000 - (+a.updatedAt || 0); return !a.updatedAt ? 'jamais' : s < 3600 ? Math.round(s / 60) + ' min' : s < 86400 ? Math.round(s / 3600) + ' h' : Math.round(s / 86400) + ' j'; };
