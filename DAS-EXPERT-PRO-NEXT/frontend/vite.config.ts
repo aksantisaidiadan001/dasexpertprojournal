@@ -4,6 +4,8 @@ const path = require('path');
 
 /** @type {import('vite').UserConfig} */
 module.exports = defineConfig({
+  // GitHub Pages project-site path
+  base: '/dasexpertprojournal/',
   plugins: [react()],
   resolve: {
     alias: {
