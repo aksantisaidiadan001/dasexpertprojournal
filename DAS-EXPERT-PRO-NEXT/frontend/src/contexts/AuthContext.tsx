@@ -18,12 +18,30 @@ const ADMIN_EMAIL = 'aksantisaidiadan001@gmail.com';
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
+export { AuthContext };
+
 export function useAuth() {
   const context = useContext(AuthContext);
   if (!context) {
     throw new Error('useAuth must be used within an AuthProvider');
   }
   return context;
+}
+
+// Helper function to check if user is the owner/operator of the current space
+export function useIsOp() {
+  const { user, mySpace } = useAuth();
+  if (!user || !mySpace) return false;
+  // Traders are operators of their own space
+  return mySpace.kind === 'trader' && mySpace.traderUid === user.uid;
+}
+
+// Helper function to check if user is the investor in the current space
+export function useIsInv() {
+  const { user, mySpace } = useAuth();
+  if (!user || !mySpace) return false;
+  // Investors are investors in their own space
+  return mySpace.kind === 'investor' && mySpace.investorUid === user.uid;
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -42,26 +60,54 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const spaceDoc = await getDoc(doc(db, 'spaces', uid));
       if (spaceDoc.exists()) {
         const data = spaceDoc.data() as SpaceData;
-        setMySpace({ id: uid, kind: data.kind, label: data.label, email: data.email, active: data.active, traderUid: data.traderUid, investorUid: data.investorUid, capital: data.capital, startBal: data.startBal, formula: data.formula, clientPct: data.clientPct, tMin: data.tMin, tMax: data.tMax, ddMax: data.ddMax, hwm: data.hwm, startDate: data.startDate, investorEmail: data.investorEmail });
+        setMySpace({
+          id: uid,
+          kind: data.kind,
+          label: data.label,
+          email: data.email,
+          active: data.active,
+          traderUid: data.traderUid,
+          investorUid: data.investorUid,
+          capital: data.capital,
+          startBal: data.startBal,
+          formula: data.formula,
+          clientPct: data.clientPct,
+          tMin: data.tMin,
+          tMax: data.tMax,
+          ddMax: data.ddMax,
+          hwm: data.hwm,
+          startDate: data.startDate,
+          investorEmail: data.investorEmail
+        });
         setMyRole(data.kind || 'investor');
 
         // Listen to space updates
         const unsub = onSnapshot(doc(db, 'spaces', uid), (snap) => {
           if (snap.exists()) {
             const snapData = snap.data() as SpaceData;
-            setMySpace({ id: uid, kind: snapData.kind, label: snapData.label, email: snapData.email, active: snapData.active, traderUid: snapData.traderUid, investorUid: snapData.investorUid, capital: snapData.capital, startBal: snapData.startBal, formula: snapData.formula, clientPct: snapData.clientPct, tMin: snapData.tMin, tMax: snapData.tMax, ddMax: snapData.ddMax, hwm: snapData.hwm, startDate: snapData.startDate, investorEmail: snapData.investorEmail });
+            setMySpace({
+              id: uid,
+              kind: snapData.kind,
+              label: snapData.label,
+              email: snapData.email,
+              active: snapData.active,
+              traderUid: snapData.traderUid,
+              investorUid: snapData.investorUid,
+              capital: snapData.capital,
+              startBal: snapData.startBal,
+              formula: snapData.formula,
+              clientPct: snapData.clientPct,
+              tMin: snapData.tMin,
+              tMax: snapData.tMax,
+              ddMax: snapData.ddMax,
+              hwm: snapData.hwm,
+              startDate: snapData.startDate,
+              investorEmail: snapData.investorEmail
+            });
           }
         });
         setUnsubscribeSpaces(() => unsub);
         return data.kind || 'investor';
-      }
-
-      const investorSnapshot = await getDoc(doc(db, 'spaces', uid));
-      if (investorSnapshot.exists() && investorSnapshot.data()?.kind === 'investor') {
-        const snapData = investorSnapshot.data() as SpaceData;
-        setMySpace({ id: uid, kind: snapData.kind, label: snapData.label, email: snapData.email, active: snapData.active, traderUid: snapData.traderUid, investorUid: snapData.investorUid, capital: snapData.capital, startBal: snapData.startBal, formula: snapData.formula, clientPct: snapData.clientPct, tMin: snapData.tMin, tMax: snapData.tMax, ddMax: snapData.ddMax, hwm: snapData.hwm, startDate: snapData.startDate, investorEmail: snapData.investorEmail });
-        setMyRole('investor');
-        return 'investor';
       }
 
       setMyRole(null);
@@ -88,6 +134,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           displayName: firebaseUser.displayName,
           photoURL: firebaseUser.photoURL,
           role: role ?? undefined,
+          space: mySpace ?? undefined,
         };
 
         setUser(userWithRole);

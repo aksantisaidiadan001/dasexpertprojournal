@@ -11,24 +11,59 @@ import {
   Users,
   Book,
   Trophy,
+  Shield,
+  User,
+  Target,
 } from 'lucide-react';
 import { useSidebar } from './SidebarContext';
+import { useAuth } from '../../contexts/AuthContext';
+import type { UserRole } from '../../lib/types';
 
-const navigation = [
-  { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
-  { name: 'Trades', href: '/trades', icon: ShoppingBag },
-  { name: 'Accounts', href: '/accounts', icon: Users },
-  { name: 'Stats', href: '/stats', icon: BarChart3 },
+interface NavigationItem {
+  name: string;
+  href: string;
+  icon: React.ElementType;
+  roles?: UserRole[];
+  alwaysVisible?: boolean;
+  adminOnly?: boolean;
+}
+
+// Navigation items organized by role-based access
+const allNavigation: NavigationItem[] = [
+  { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, alwaysVisible: true },
+  { name: 'Trades', href: '/trades', icon: ShoppingBag, alwaysVisible: true },
+  { name: 'Accounts', href: '/accounts', icon: Users, alwaysVisible: true },
+  { name: 'Stats', href: '/stats', icon: BarChart3, alwaysVisible: true },
   { name: 'Reports', href: '/reports', icon: BarChart3 },
+  { name: 'Calendar', href: '/calendar', icon: Calendar, alwaysVisible: true },
+  { name: 'Settings', href: '/settings', icon: Settings },
   { name: 'Notebook', href: '/notebook', icon: Book },
   { name: 'Plays', href: '/plays', icon: Book },
   { name: 'Prop Firms', href: '/prop-firms', icon: Trophy },
-  { name: 'Calendar', href: '/calendar', icon: Calendar },
-  { name: 'Settings', href: '/settings', icon: Settings },
+  { name: 'Admin Panel', href: '/admin', icon: Shield, adminOnly: true },
+  { name: 'Traders', href: '/traders', icon: User, adminOnly: true },
+  { name: 'Portfolio', href: '/portfolio', icon: Target, adminOnly: true },
 ];
 
 export default function Sidebar() {
   const { collapsed, toggleCollapsed } = useSidebar();
+  const { isAdmin, myRole } = useAuth();
+
+  // Filter navigation based on user role
+  const filteredNavigation = allNavigation.filter((item) => {
+    // Always show if marked as alwaysVisible
+    if (item.alwaysVisible) return true;
+    // Admin-only routes
+    if (item.adminOnly) {
+      return isAdmin;
+    }
+    // Role-based access
+    if (item.roles && myRole) {
+      return item.roles.includes(myRole);
+    }
+    // Default: show to all authenticated users
+    return true;
+  });
 
   return (
     <>
@@ -56,7 +91,7 @@ export default function Sidebar() {
           </div>
 
           <ul className="space-y-1">
-            {navigation.map((item) => (
+            {filteredNavigation.map((item) => (
               <li key={item.name}>
                 <NavLink
                   to={item.href}
