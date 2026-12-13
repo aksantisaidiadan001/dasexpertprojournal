@@ -6,6 +6,7 @@ const path = require('path');
 module.exports = defineConfig({
   // GitHub Pages project-site path
 // Static preview deployment; API backend integration will be handled separately.
+// Pages enablement is managed by the deployment workflow.
   base: '/dasexpertprojournal/',
   plugins: [react()],
   resolve: {
