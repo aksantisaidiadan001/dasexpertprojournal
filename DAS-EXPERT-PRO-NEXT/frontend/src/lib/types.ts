@@ -2,6 +2,65 @@
 
 import { z } from 'zod';
 
+// User roles based on original implementation
+export type UserRole = 'ADMIN' | 'trader' | 'portfolio' | 'learner' | 'investor';
+
+// Space data structure matching Firestore structure
+export interface SpaceData {
+  id: string;
+  kind: 'trader' | 'portfolio' | 'learner' | 'investor';
+  label: string;
+  email?: string;
+  active?: boolean;
+  traderUid?: string;  // For portfolios: trader managing this portfolio
+  investorUid?: string; // For portfolios: investor backing this portfolio
+  capital?: number;
+  startBal?: number;
+  formula?: 'eq' | 'perf';
+  clientPct?: number;
+  tMin?: number;
+  tMax?: number;
+  ddMax?: number;
+  hwm?: number;
+  startDate?: string;
+  // For investors
+  investorEmail?: string;
+}
+
+// Trader info for admin management
+export interface TraderInfo {
+  id: string;
+  email: string | null;
+  kind: UserRole;
+  label?: string;
+  active?: boolean;
+}
+
+// Auth context types
+export interface UserWithRole {
+  uid: string;
+  email: string | null;
+  emailVerified: boolean;
+  displayName: string | null;
+  photoURL: string | null;
+  role?: UserRole;
+  space?: SpaceData;
+}
+
+export interface AuthContextType {
+  user: UserWithRole | null;
+  loading: boolean;
+  isAdmin: boolean;
+  myRole: UserRole | null;
+  mySpace: SpaceData | null;
+  login: (email: string, password: string) => Promise<void>;
+  loginWithGoogle: () => Promise<void>;
+  logout: () => Promise<void>;
+  signUp: (email: string, password: string) => Promise<void>;
+  sendPasswordReset: (email: string) => Promise<void>;
+  sendEmailVerification: () => Promise<void>;
+}
+
 // Journal types - for trade journal entries
 export const JournalSchema = z.object({
   trade_id: z.number(),
