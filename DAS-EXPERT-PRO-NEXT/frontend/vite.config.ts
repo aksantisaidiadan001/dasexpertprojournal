@@ -5,6 +5,7 @@ const path = require('path');
 /** @type {import('vite').UserConfig} */
 module.exports = defineConfig({
   // GitHub Pages project-site path
+// Static preview deployment; API backend integration will be handled separately.
   base: '/dasexpertprojournal/',
   plugins: [react()],
   resolve: {
