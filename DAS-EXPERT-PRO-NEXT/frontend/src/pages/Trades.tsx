@@ -1,14 +1,15 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
 import { tradesApi, systemApi } from '../lib/api';
 import { Card, CardContent } from '../components/ui/Card';
 import { AlertCircle, RefreshCw, Search, ArrowUpDown } from 'lucide-react';
 import { formatCurrency, formatDateTime } from '../lib/utils';
 import LoadingSpinner from '../components/ui/LoadingSpinner';
-import { Link } from 'react-router-dom';
 
 export default function Trades() {
   const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'open' | 'closed'>('all');
   const [sortBy, setSortBy] = useState('-time');
 
   const { data: status } = useQuery({
@@ -21,6 +22,7 @@ export default function Trades() {
     queryFn: async () => {
       const params: Record<string, string> = { sort: sortBy };
       if (searchTerm) params.instrument = searchTerm;
+      if (statusFilter !== 'all') params.status = statusFilter;
       return tradesApi.list(params);
     },
     placeholderData: (previousData) => previousData,
@@ -30,9 +32,38 @@ export default function Trades() {
   const total = data?.total ?? 0;
 
   // Filter trades by search term if not used as API param
-  const filteredTrades = searchTerm
-    ? trades.filter(t => t.instrument.toLowerCase().includes(searchTerm.toLowerCase()))
-    : trades;
+  const filteredTrades = useMemo(() => {
+    return searchTerm
+      ? trades.filter(t => t.instrument.toLowerCase().includes(searchTerm.toLowerCase()))
+      : trades;
+  }, [trades, searchTerm]);
+
+  // Get SL/TP display values - for closed trades show final, for open trades show initial
+  const getSlTpDisplay = (trade: typeof trades[0]) => {
+    const isClosed = trade.status === 'closed';
+    if (isClosed) {
+      // For closed trades, show final SL/TP (recorded values)
+      return {
+        sl: trade.final_sl ?? trade.initial_sl,
+        tp: trade.final_tp ?? trade.initial_tp,
+      };
+    }
+    // For open trades, show initial SL/TP
+    return {
+      sl: trade.initial_sl,
+      tp: trade.initial_tp,
+    };
+  };
+
+  // Get SL/TP labels
+  const getSlStatus = (trade: typeof trades[0]) => {
+    const hasInitial = trade.initial_sl !== null || trade.initial_tp !== null;
+    const hasFinal = trade.final_sl !== null || trade.final_tp !== null;
+    if (!hasInitial && !hasFinal) return 'N/A';
+    if (trade.sl_source === 'be') return 'Break Even';
+    if (trade.sl_source === 'tp') return 'TP Move';
+    return 'Initial';
+  };
 
   return (
     <div className="p-4 lg:p-6 max-w-7xl mx-auto">
@@ -45,7 +76,7 @@ export default function Trades() {
           className="flex items-center gap-2 px-3 py-2 text-sm rounded-lg bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700"
         >
           <RefreshCw size={16} />
-          Refresh
+          Actualiser
         </button>
       </div>
 
@@ -73,6 +104,15 @@ export default function Trades() {
                 className="w-full pl-10 pr-4 py-2 border rounded-lg bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-primary-500"
               />
             </div>
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
+              className="px-4 py-2 border rounded-lg bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-primary-500"
+            >
+              <option value="all">Tous les trades</option>
+              <option value="open">Ouverts</option>
+              <option value="closed">Fermés</option>
+            </select>
             <button
               onClick={() => setSortBy('-' + sortBy.replace('-', ''))}
               className="px-4 py-2 border rounded-lg bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 flex items-center gap-2"
@@ -105,7 +145,11 @@ export default function Trades() {
                   <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Date</th>
                   <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Instrument</th>
                   <th className="px-4 py-2 text-center text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Direction</th>
+                  <th className="px-4 py-2 text-center text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Compte</th>
+                  <th className="px-4 py-2 text-center text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">SL0</th>
+                  <th className="px-4 py-2 text-center text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">TP0</th>
                   <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">P&L</th>
+                  <th className="px-4 py-2 text-center text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">SL Source</th>
                   <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">R</th>
                   <th className="px-4 py-2 text-center text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Session</th>
                   <th className="px-4 py-2 text-center text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Statut</th>
@@ -134,14 +178,28 @@ export default function Trades() {
                         {trade.direction.toUpperCase()}
                       </span>
                     </td>
-                    <td className="px-4 py-2 text-right text-sm">
-                      {formatCurrency(trade.net_pnl ?? 0)}
+                    <td className="px-4 py-2 text-center text-sm text-gray-600 dark:text-gray-400">
+                      {trade.account?.name || trade.account_id || 'N/A'}
+                    </td>
+                    <td className="px-4 py-2 text-center text-sm">
+                      {(() => { const slTp = getSlTpDisplay(trade); return slTp.sl !== null ? formatCurrency(slTp.sl!) : '—'; })()}
+                    </td>
+                    <td className="px-4 py-2 text-center text-sm">
+                      {(() => { const slTp = getSlTpDisplay(trade); return slTp.tp !== null ? formatCurrency(slTp.tp!) : '—'; })()}
                     </td>
                     <td className="px-4 py-2 text-right text-sm">
-                      {trade.r_multiple !== null ? trade.r_multiple.toFixed(2) + 'R' : '-'}
+                      <span className={trade.net_pnl !== null && trade.net_pnl < 0 ? 'text-red-600' : 'text-green-600'}>
+                        {formatCurrency(trade.net_pnl ?? 0)}
+                      </span>
                     </td>
                     <td className="px-4 py-2 text-center text-sm text-gray-500 dark:text-gray-400">
-                      {trade.session || '-'}
+                      {getSlStatus(trade)}
+                    </td>
+                    <td className="px-4 py-2 text-right text-sm">
+                      {trade.r_multiple !== null ? trade.r_multiple.toFixed(2) + 'R' : '—'}
+                    </td>
+                    <td className="px-4 py-2 text-center text-sm text-gray-500 dark:text-gray-400">
+                      {trade.session || '—'}
                     </td>
                     <td className="px-4 py-2 text-center">
                       <span className={`px-2 py-0.5 rounded text-xs font-medium ${
@@ -149,7 +207,7 @@ export default function Trades() {
                           ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200'
                           : 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200'
                       }`}>
-                        {trade.status}
+                        {trade.status === 'closed' ? 'Fermé' : 'Ouvert'}
                       </span>
                     </td>
                   </tr>

@@ -158,6 +158,7 @@ def trade_to_dict(t: Trade, tz: ZoneInfo, detail: bool = False, session: Session
         "direction": t.direction,
         "status": t.status,
         "volume": t.volume,
+        "position_id": t.position_id,  # MT5 position identifier
         "open_time": _iso(t.open_time, tz),
         "close_time": _iso(t.close_time, tz),
         "entry_price": t.entry_price,

@@ -133,16 +133,17 @@ export const TradeSchema = z.object({
   direction: z.string(),
   status: z.string(),
   volume: z.number(),
+  position_id: z.number().nullable(),  // MT5 position identifier
   open_time: z.string(),
   close_time: z.string().nullable(),
   entry_price: z.number(),
   exit_price: z.number().nullable(),
-  initial_sl: z.number().nullable(),
-  initial_tp: z.number().nullable(),
-  final_sl: z.number().nullable(),
-  final_tp: z.number().nullable(),
+  initial_sl: z.number().nullable(),   // SL0 - initial stop loss price
+  initial_tp: z.number().nullable(),   // TP0 - initial take profit price
+  final_sl: z.number().nullable(),     // SLfinal - final/adjusted stop loss
+  final_tp: z.number().nullable(),     // TPfinal - final/adjusted take profit
   risk_sl: z.number().nullable(),
-  sl_source: z.string().nullable(),
+  sl_source: z.string().nullable(),    // 'entry', 'added', 'be', 'tp'
   sl_delay_seconds: z.number().nullable(),
   close_reason: z.string().nullable(),
   commission: z.number(),
@@ -150,7 +151,7 @@ export const TradeSchema = z.object({
   gross_pnl: z.number(),
   net_pnl: z.number(),
   floating_pnl: z.number().nullable(),
-  r_multiple: z.number().nullable(),
+  r_multiple: z.number().nullable(),   // rr - risk/reward ratio
   points: z.number().nullable(),
   mfe_points: z.number().nullable(),
   mae_points: z.number().nullable(),
@@ -162,6 +163,12 @@ export const TradeSchema = z.object({
   account: AccountNestedSchema.nullable(),
   deals: z.array(DealSchema).nullable(),
 });
+
+// Computed property for break-even status
+export type TradeWithComputed = Trade & {
+  is_be: boolean;  // isBE - true when trade hit break even (sl_source === 'be')
+  sl_label: 'Initial' | 'Final' | 'Break Even' | 'N/A';  // Display label for SL/TP source
+};
 
 export type Trade = z.infer<typeof TradeSchema>;
 
