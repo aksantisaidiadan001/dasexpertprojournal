@@ -700,13 +700,15 @@ const num = (...values) => {
   for (const value of values) { if (value !== undefined && value !== null && value !== '') { const n = Number(value); if (Number.isFinite(n)) return n; } }
   return 0;
 };
+const positiveNum = (...values) => { for (const value of values) { const n = num(value); if (n > 0) return n; } return 0; };
+const nonZeroNum = (...values) => { for (const value of values) { const n = num(value); if (n !== 0) return n; } return 0; };
 function norm(id, acct, t) {
   const posId = String(t.posId ?? t.positionId ?? t.position_id ?? '');
   return { id, acct, date: t.date || t.closeDate || t.closeTimeText || '', ts: num(t.closeTime, t.close_time, t.timestamp),
     asset: t.asset || t.symbol || '', type: String(t.type || t.direction || '').toUpperCase() === 'SELL' ? 'SELL' : 'BUY',
     lot: num(t.lotSize, t.volume, t.lots), pnl: num(t.pnl, t.profit), rr: t.rr == null ? null : num(t.rr),
     posId, openPrice: num(t.openPrice, t.open_price, t.openPx), closePrice: num(t.closePrice, t.close_price, t.closePx),
-    sl0: num(t.sl0, t.slO, t.slInitial), tp0: num(t.tp0, t.tpO, t.tpInitial),
+    sl0: positiveNum(t.sl0, t.slO, t.slInitial), tp0: positiveNum(t.tp0, t.tpO, t.tpInitial),
     slLive: num(t.slLive, t.slFinal), tpLive: num(t.tpLive, t.tpFinal),
     emo: t.emotion || t.emo || '', setup: t.setup || '', notes: t.notes || '' };
 }
@@ -715,17 +717,18 @@ function tradeLevels(t) {
   const subChanges = (PTC[t.acct] || {})[t.posId] || [];
   const embedded = Array.isArray(p.changes) ? p.changes : (p.changes && typeof p.changes === 'object' ? Object.values(p.changes) : []);
   const changes = [...embedded, ...subChanges].filter(Boolean).sort((a,b) => num(a.t, a.ts, a.time) - num(b.t, b.ts, b.time));
-  const sl0 = num(p.sl0, t.sl0), tp0 = num(p.tp0, t.tp0);
-  const slf = num(p.slLive, p.slFinal, t.slLive, changes.length ? changes[changes.length-1].sl : 0);
-  const tpf = num(p.tpLive, p.tpFinal, t.tpLive, changes.length ? changes[changes.length-1].tp : 0);
-  const entry = num(t.openPrice, p.openPrice, p.openPx), close = num(t.closePrice);
+  const sl0 = positiveNum(p.sl0, t.sl0), tp0 = positiveNum(p.tp0, t.tp0);
+  const lastChange = changes.length ? changes[changes.length-1] : {};
+  const slf = positiveNum(p.slLive, p.slFinal, t.slLive, lastChange.sl, lastChange.slLive, lastChange.slPrice);
+  const tpf = positiveNum(p.tpLive, p.tpFinal, t.tpLive, lastChange.tp, lastChange.tpLive, lastChange.tpPrice);
+  const entry = positiveNum(t.openPrice, p.openPrice, p.openPx), close = positiveNum(t.closePrice);
   const eps = entry ? Math.max(Math.abs(entry) * 1e-7, 1e-8) : 1e-8;
   const be = !!entry && (Math.abs(slf-entry) <= eps || changes.some(c => {
     const value = num(c.sl, c.slLive, c.slPrice); return value > 0 && Math.abs(value-entry) <= eps;
   }));
   const risk = sl0 > 0 && entry > 0 ? (t.type === 'BUY' ? entry-sl0 : sl0-entry) : 0;
   const reward = entry > 0 && close > 0 ? (t.type === 'BUY' ? close-entry : entry-close) : 0;
-  const storedRR = num(p.rr, t.rr);
+  const storedRR = nonZeroNum(p.rr, t.rr);
   const rr = storedRR !== 0 ? storedRR : (risk > 0 ? reward/risk : null);
   return { sl0, tp0, be, slf, tpf, rr: Number.isFinite(rr) ? rr : null };
 }
