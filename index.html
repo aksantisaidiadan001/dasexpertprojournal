@@ -331,7 +331,7 @@ body.sidebar-collapsed #sidebar{width:70px}
 
   <section class="card" id="sTr">
     <h2>Trades clôturés <span class="d pv" id="qNote"></span></h2>
-    <div class="wrap"><table><thead><tr><th>Date</th><th>Compte</th><th>Actif</th><th>Sens</th><th>Lots</th><th>Résultat</th><th>R/R</th><th>Setup</th><th>Émotion</th><th>Notes</th></tr></thead><tbody id="tTr"></tbody></table></div>
+    <div class="wrap"><table><thead><tr><th>Date</th><th>Compte</th><th>Actif</th><th>Sens</th><th>Lots</th><th>Résultat</th><th>SL initial</th><th>TP initial</th><th>BE</th><th>SL final</th><th>TP final</th><th>R/R réalisé</th><th>Setup</th><th>Émotion</th><th>Notes</th></tr></thead><tbody id="tTr"></tbody></table></div>
   </section>
 
   <section class="card" id="voice" hidden>
@@ -446,7 +446,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const fmt = n => (n < 0 ? '-' : '') + '$' + Math.abs(n).toLocaleString('fr-FR', {minimumFractionDigits:2, maximumFractionDigits:2});
 const sg = n => (n > 0 ? '+' : '') + fmt(n);
 const cl = n => n > 0 ? 'g' : n < 0 ? 'r' : '';
-const A = {}, T = {}, N = {}, U = {}; let cur = 'ALL', started = false, raf = 0;
+const A = {}, T = {}, N = {}, U = {}, PT = {}, PTC = {}, UP = {}; let cur = 'ALL', started = false, raf = 0;
 const render = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(draw); };
 
 const msg = c => ({ 'auth/invalid-credential':'Identifiants incorrects.', 'auth/wrong-password':'Identifiants incorrects.', 'auth/user-not-found':'Identifiants incorrects.',
@@ -696,13 +696,45 @@ function invCard(eq, start, a) {
     .map(r => `<div class="card"><div class="l">${r[0]}</div><div class="v ${r[2]}" style="font-size:18px">${r[1]}</div></div>`).join('');
 }
 
+const num = (...values) => {
+  for (const value of values) { if (value !== undefined && value !== null && value !== '') { const n = Number(value); if (Number.isFinite(n)) return n; } }
+  return 0;
+};
+const positiveNum = (...values) => { for (const value of values) { const n = num(value); if (n > 0) return n; } return 0; };
+const nonZeroNum = (...values) => { for (const value of values) { const n = num(value); if (n !== 0) return n; } return 0; };
 function norm(id, acct, t) {
-  return { id, acct, date: t.date || '', ts: Number(t.closeTime) || 0, asset: t.asset || '', type: t.type === 'SELL' ? 'SELL' : 'BUY', lot: Number(t.lotSize) || 0,
-    pnl: Number(t.pnl) || 0, rr: t.rr == null ? null : Number(t.rr), emo: t.emotion || '', setup: t.setup || '', notes: t.notes || '' };
+  const posId = String(t.posId ?? t.positionId ?? t.position_id ?? '');
+  return { id, acct, date: t.date || t.closeDate || t.closeTimeText || '', ts: num(t.closeTime, t.close_time, t.timestamp),
+    asset: t.asset || t.symbol || '', type: String(t.type || t.direction || '').toUpperCase() === 'SELL' ? 'SELL' : 'BUY',
+    lot: num(t.lotSize, t.volume, t.lots), pnl: num(t.pnl, t.profit), rr: t.rr == null ? null : num(t.rr),
+    posId, openPrice: positiveNum(t.openPrice, t.open_price, t.openPx), closePrice: positiveNum(t.closePrice, t.close_price, t.closePx),
+    sl0: positiveNum(t.sl0, t.slO, t.slInitial), tp0: positiveNum(t.tp0, t.tpO, t.tpInitial),
+    slLive: positiveNum(t.slLive, t.slFinal), tpLive: positiveNum(t.tpLive, t.tpFinal),
+    emo: t.emotion || t.emo || '', setup: t.setup || '', notes: t.notes || '' };
+}
+function tradeLevels(t) {
+  const p = (PT[t.acct] || {})[t.posId] || {};
+  const subChanges = (PTC[t.acct] || {})[t.posId] || [];
+  const embedded = Array.isArray(p.changes) ? p.changes : (p.changes && typeof p.changes === 'object' ? Object.values(p.changes) : []);
+  const changes = [...embedded, ...subChanges].filter(Boolean).sort((a,b) => num(a.t, a.ts, a.time) - num(b.t, b.ts, b.time));
+  const sl0 = positiveNum(p.sl0, t.sl0), tp0 = positiveNum(p.tp0, t.tp0);
+  const lastChange = changes.length ? changes[changes.length-1] : {};
+  const slf = positiveNum(p.slLive, p.slFinal, t.slLive, lastChange.sl, lastChange.slLive, lastChange.slPrice);
+  const tpf = positiveNum(p.tpLive, p.tpFinal, t.tpLive, lastChange.tp, lastChange.tpLive, lastChange.tpPrice);
+  const entry = positiveNum(t.openPrice, p.openPrice, p.openPx), close = positiveNum(t.closePrice);
+  const eps = entry ? Math.max(Math.abs(entry) * 1e-7, 1e-8) : 1e-8;
+  const be = !!entry && (Math.abs(slf-entry) <= eps || changes.some(c => {
+    const value = positiveNum(c.sl, c.slLive, c.slPrice); return value > 0 && Math.abs(value-entry) <= eps;
+  }));
+  const risk = sl0 > 0 && entry > 0 ? (t.type === 'BUY' ? entry-sl0 : sl0-entry) : 0;
+  const reward = entry > 0 && close > 0 ? (t.type === 'BUY' ? close-entry : entry-close) : 0;
+  const storedRR = nonZeroNum(p.rr, t.rr);
+  const rr = storedRR !== 0 ? storedRR : (risk > 0 ? reward/risk : null);
+  return { sl0, tp0, be, slf, tpf, rr: Number.isFinite(rr) ? rr : null };
 }
 let unsubAcc = null;
 function clearData() {
-  if (unsubAcc) unsubAcc(); unsubAcc = null; Object.values(U).forEach(a => a.forEach(f => f())); [A, T, N, U].forEach(o => Object.keys(o).forEach(k => delete o[k]));
+  if (unsubAcc) unsubAcc(); unsubAcc = null; Object.values(U).forEach(a => a.forEach(f => f())); Object.values(UP).forEach(a => Object.values(a).forEach(f => f())); [A, T, N, U, PT, PTC, UP].forEach(o => Object.keys(o).forEach(k => delete o[k]));
   msgOff(); started = false; cur = 'ALL'; $('tTr').innerHTML = ''; $('tPos').innerHTML = ''; $('tabs').innerHTML = '';
 }
 function stop() {
@@ -724,9 +756,21 @@ function start() {
 }
 function attach(id) {
   if (U[id]) return;
+  PT[id] = {}; PTC[id] = {}; UP[id] = {};
   U[id] = [
     onSnapshot(collection(db, ...P('accounts', id, 'trades')), s => { T[id] = s.docs.map(d => norm(d.id, id, d.data())); render(); }),
-    onSnapshot(query(collection(db, ...P('accounts', id, 'snapshots')), orderBy('t', 'desc'), limit(600)), s => { N[id] = s.docs.map(d => d.data()).reverse(); render(); })
+    onSnapshot(query(collection(db, ...P('accounts', id, 'snapshots')), orderBy('t', 'desc'), limit(600)), s => { N[id] = s.docs.map(d => d.data()).reverse(); render(); }),
+    onSnapshot(collection(db, ...P('accounts', id, 'ptrack')), s => {
+      const live = new Set();
+      s.forEach(d => {
+        const pid = String(d.id); live.add(pid); PT[id][pid] = d.data() || {};
+        if (!UP[id][pid]) UP[id][pid] = onSnapshot(collection(db, ...P('accounts', id, 'ptrack', pid, 'changes')),
+          cs => { PTC[id][pid] = cs.docs.map(x => ({ id:x.id, ...x.data() })); render(); },
+          err => { console.warn('[DAS] Lecture ptrack/changes impossible', id, pid, err); PTC[id][pid] = []; render(); });
+      });
+      Object.keys(UP[id]).forEach(pid => { if (!live.has(pid)) { UP[id][pid](); delete UP[id][pid]; delete PT[id][pid]; delete PTC[id][pid]; } });
+      render();
+    }, err => console.error('[DAS] Lecture ptrack impossible pour le compte', id, err))
   ];
 }
 setInterval(render, 30000);
@@ -805,12 +849,13 @@ function draw() {
   const shown = list.slice().reverse().slice(0, 200);
   $('qNote').textContent = '';
   const opt = (v, arr) => arr.map(x => `<option ${x === v ? 'selected' : ''}>${x}</option>`).join('');
-  $('tTr').innerHTML = shown.length ? shown.map(t => `<tr data-a="${esc(t.acct)}" data-i="${esc(t.id)}"><td>${esc(t.date)}</td><td>${esc(an(t.acct))}</td><td><b>${esc(t.asset)}</b></td>
-    <td><span class="tag ${t.type === 'BUY' ? 'buy' : 'sell'}">${t.type}</span></td><td>${t.lot}</td><td class="${cl(t.pnl)}"><b>${sg(t.pnl)}</b></td><td>${t.rr != null ? t.rr.toFixed(1) + 'R' : '—'}</td>
+  $('tTr').innerHTML = shown.length ? shown.map(t => { const m = tradeLevels(t), px = v => v > 0 ? esc(v) : '—'; return `<tr data-a="${esc(t.acct)}" data-i="${esc(t.id)}"><td>${esc(t.date)}</td><td>${esc(an(t.acct))}</td><td><b>${esc(t.asset)}</b></td>
+    <td><span class="tag ${t.type === 'BUY' ? 'buy' : 'sell'}">${t.type}</span></td><td>${t.lot}</td><td class="${cl(t.pnl)}"><b>${sg(t.pnl)}</b></td>
+    <td>${px(m.sl0)}</td><td>${px(m.tp0)}</td><td>${m.be ? '<span class="tag buy">OUI</span>' : '<span class="d">Non</span>'}</td><td>${px(m.slf)}</td><td>${px(m.tpf)}</td><td>${m.rr != null && Number.isFinite(m.rr) ? m.rr.toFixed(2) + 'R' : '—'}</td>
     <td><input data-f="setup" value="${esc(t.setup)}" placeholder="OB, FVG…"></td>
     <td><select data-f="emotion">${opt(t.emo, ['', 'Calme', 'Impatient', 'FOMO', 'Revenge', 'Stressé'])}</select></td>
-    <td><input data-f="notes" value="${esc(t.notes)}" placeholder="Notes"></td></tr>`).join('')
-    : '<tr><td colspan="10" class="empty">Aucun trade. Les trades clôturés arrivent automatiquement depuis votre EA.</td></tr>';
+    <td><input data-f="notes" value="${esc(t.notes)}" placeholder="Notes"></td></tr>`; }).join('')
+    : '<tr><td colspan="15" class="empty">Aucun trade. Les trades clôturés arrivent automatiquement depuis votre EA.</td></tr>';
 }
 const online = a => a && (Date.now() / 1000 - (+a.updatedAt || 0)) < 150;
 const ago = a => { const s = Date.now() / 1000 - (+a.updatedAt || 0); return !a.updatedAt ? 'jamais' : s < 3600 ? Math.round(s / 60) + ' min' : s < 86400 ? Math.round(s / 3600) + ' h' : Math.round(s / 86400) + ' j'; };
@@ -906,8 +951,8 @@ $('tTr').onchange = e => {
 $('bCsv').onclick = () => {
   const ids = cur === 'ALL' ? Object.keys(A) : [cur], rows = ids.flatMap(i => T[i] || []).sort((a, b) => a.ts - b.ts);
   const c = v => { v = String(v ?? ''); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
-  const csv = '\ufeff' + 'Date,Compte,Actif,Sens,Lots,Resultat,RR,Setup,Emotion,Notes\n' +
-    rows.map(t => [t.date, (A[t.acct] || {}).name || t.acct, t.asset, t.type, t.lot, t.pnl, t.rr ?? '', t.setup, t.emo, t.notes].map(c).join(',')).join('\n');
+  const csv = '\ufeff' + 'Date,Compte,Actif,Sens,Lots,Resultat,SL_initial,TP_initial,BE,SL_final,TP_final,RR_realise,Setup,Emotion,Notes\n' +
+    rows.map(t => { const m = tradeLevels(t); return [t.date, (A[t.acct] || {}).name || t.acct, t.asset, t.type, t.lot, t.pnl, m.sl0 || '', m.tp0 || '', m.be ? 'OUI' : 'NON', m.slf || '', m.tpf || '', m.rr ?? '', t.setup, t.emo, t.notes]; }).map(r => r.map(c).join(',')).join('\n');
   const l = document.createElement('a'); l.href = URL.createObjectURL(new Blob([csv], { type:'text/csv;charset=utf-8' })); l.download = 'journal_' + new Date().toISOString().slice(0, 10) + '.csv'; l.click();
 };
 
