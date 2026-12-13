@@ -146,6 +146,7 @@ export default function Trades() {
                   <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Instrument</th>
                   <th className="px-4 py-2 text-center text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Direction</th>
                   <th className="px-4 py-2 text-center text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Compte</th>
+                  <th className="px-4 py-2 text-center text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">PosId</th>
                   <th className="px-4 py-2 text-center text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">SL0</th>
                   <th className="px-4 py-2 text-center text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">TP0</th>
                   <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">P&L</th>
@@ -180,6 +181,9 @@ export default function Trades() {
                     </td>
                     <td className="px-4 py-2 text-center text-sm text-gray-600 dark:text-gray-400">
                       {trade.account?.name || trade.account_id || 'N/A'}
+                    </td>
+                    <td className="px-4 py-2 text-center text-sm text-gray-500 dark:text-gray-400">
+                      {trade.position_id ?? '—'}
                     </td>
                     <td className="px-4 py-2 text-center text-sm">
                       {(() => { const slTp = getSlTpDisplay(trade); return slTp.sl !== null ? formatCurrency(slTp.sl!) : '—'; })()}

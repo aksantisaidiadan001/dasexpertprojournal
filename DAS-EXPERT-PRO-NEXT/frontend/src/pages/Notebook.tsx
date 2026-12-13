@@ -1,10 +1,10 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { Textarea } from '../components/ui/Textarea';
 import { Plus, Edit, Trash2, Save, RefreshCw } from 'lucide-react';
-import { format, subDays } from 'date-fns';
+import { format, subDays, addDays } from 'date-fns';
 
 interface NotebookEntry {
   id: string;
@@ -19,19 +19,19 @@ interface NotebookEntry {
 // Local storage keys
 const NOTEBOOK_STORAGE_KEY = 'das-expert-notebook-entries';
 
-export default function NotebookPage() {
+function NotebookPage() {
   const [entries, setEntries] = useState<NotebookEntry[]>([]);
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [editingEntry, setEditingEntry] = useState<NotebookEntry | null>(null);
   const [showEditor, setShowEditor] = useState(false);
 
   // Load entries from localStorage on mount
-  useState(() => {
+  useEffect(() => {
     const saved = localStorage.getItem(NOTEBOOK_STORAGE_KEY);
     if (saved) {
       setEntries(JSON.parse(saved));
     }
-  });
+  }, []);
 
   // Save entries to localStorage
   const saveEntries = (newEntries: NotebookEntry[]) => {
@@ -263,8 +263,5 @@ export default function NotebookPage() {
   );
 }
 
-function addDays(date: Date, days: number) {
-  const result = new Date(date);
-  result.setDate(result.getDate() + days);
-  return result;
-}
+
+export default NotebookPage;

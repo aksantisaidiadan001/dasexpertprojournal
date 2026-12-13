@@ -17,6 +17,26 @@ import Notebook from './pages/Notebook';
 import Plays from './pages/Plays';
 import PropFirms from './pages/PropFirms';
 
+// Admin page component
+function AdminPage() {
+  const { user } = useAuth();
+  return (
+    <div className="p-4 lg:p-6 max-w-7xl mx-auto">
+      <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">
+        Admin Panel
+      </h1>
+      <div className="bg-white dark:bg-gray-900 rounded-lg shadow p-6">
+        <p className="text-gray-600 dark:text-gray-400">
+          Connecté en tant que: <strong className="text-primary-600">{user?.email}</strong>
+        </p>
+        <p className="mt-4 text-gray-500 dark:text-gray-400">
+          Fonctionnalités d'administration proviennent prochainement...
+        </p>
+      </div>
+    </div>
+  );
+}
+
 // Protected Route component for authenticated users
 function ProtectedRoute({ children }: { children: JSX.Element }) {
   const { user, loading } = useAuth();
@@ -110,24 +130,4 @@ function AdminProtectedRoute({ children }: { children: JSX.Element }) {
   }
 
   return children;
-}
-
-// Placeholder Admin page
-function AdminPage() {
-  const { user } = useAuth();
-  return (
-    <div className="p-4 lg:p-6 max-w-7xl mx-auto">
-      <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-6">
-        Admin Panel
-      </h1>
-      <div className="bg-white dark:bg-gray-900 rounded-lg shadow p-6">
-        <p className="text-gray-600 dark:text-gray-400">
-          Connecté en tant que: <strong className="text-primary-600">{user?.email}</strong>
-        </p>
-        <p className="mt-4 text-gray-500 dark:text-gray-400">
-          Fonctionnalités d'administration proviennent prochainement...
-        </p>
-      </div>
-    </div>
-  );
 }

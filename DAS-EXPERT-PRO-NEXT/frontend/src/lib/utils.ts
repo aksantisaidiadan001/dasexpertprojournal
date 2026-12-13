@@ -75,3 +75,19 @@ export function calculatePercentChange(oldValue: number, newValue: number): numb
   if (oldValue === 0) return newValue > 0 ? 100 : 0;
   return ((newValue - oldValue) / oldValue) * 100;
 }
+
+export function formatPips(value: number | null | undefined, currency?: string): string {
+  if (value === null || value === undefined) return '—';
+
+  // For forex/jForex, 1 pip = 0.0001 for most pairs, 0.01 for JPY pairs
+  // We'll display the value multiplied by 10000 (points to pips conversion)
+  const pips = Math.abs(value) * 10000;
+
+  if (pips < 1) {
+    return formatCurrency(value, currency);
+  }
+
+  const sign = value >= 0 ? '+' : '';
+
+  return `${sign}${pips.toFixed(0)} pips`;
+}
