@@ -1,0 +1,63 @@
+name: Deploy DAS EXPERT PRO NEXT to GitHub Pages
+
+on:
+  push:
+    branches:
+      - next
+    paths:
+      - "DAS-EXPERT-PRO-NEXT/frontend/**"
+      - ".github/workflows/deploy-next-pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages-next
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout next branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: DAS-EXPERT-PRO-NEXT/frontend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: DAS-EXPERT-PRO-NEXT/frontend
+        run: npm ci
+
+      - name: Build frontend
+        working-directory: DAS-EXPERT-PRO-NEXT/frontend
+        run: npm run build
+
+      - name: Add SPA fallback
+        run: cp DAS-EXPERT-PRO-NEXT/web/dist/index.html DAS-EXPERT-PRO-NEXT/web/dist/404.html
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: DAS-EXPERT-PRO-NEXT/web/dist
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
