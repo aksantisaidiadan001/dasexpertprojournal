@@ -32,7 +32,7 @@ coverage
 # nyc test coverage
 .nyc_output
 
-# Grunt intermediate storage (http://gruntjs.com/creating-plugins#storing-task-files)
+# Grunt intermediate storage (http://gruntjs.com/creating-plugins#storing-the-files)
 .grunt
 
 # Bower dependency directory (https://bower.io/)
@@ -69,3 +69,7 @@ node_modules/
 .dataconnect
 
 /firestore.rules.backup
+
+# NEXT generated frontend output and dependencies
+/DAS-EXPERT-PRO-NEXT/web/dist/
+/DAS-EXPERT-PRO-NEXT/frontend/node_modules/
