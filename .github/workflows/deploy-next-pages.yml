@@ -4,9 +4,6 @@ on:
   push:
     branches:
       - next
-    paths:
-      - "DAS-EXPERT-PRO-NEXT/frontend/**"
-      - ".github/workflows/deploy-next-pages.yml"
   workflow_dispatch:
 
 permissions:
@@ -34,14 +31,16 @@ jobs:
 
       - name: Install dependencies
         working-directory: DAS-EXPERT-PRO-NEXT/frontend
-        run: npm ci --legacy-peer-deps
+        run: npm install --legacy-peer-deps
 
       - name: Build frontend
         working-directory: DAS-EXPERT-PRO-NEXT/frontend
         run: npm run build
 
-      - name: Add SPA fallback
-        run: cp DAS-EXPERT-PRO-NEXT/web/dist/index.html DAS-EXPERT-PRO-NEXT/web/dist/404.html
+      - name: Add SPA fallback and disable Jekyll
+        run: |
+          cp DAS-EXPERT-PRO-NEXT/web/dist/index.html DAS-EXPERT-PRO-NEXT/web/dist/404.html
+          touch DAS-EXPERT-PRO-NEXT/web/dist/.nojekyll
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
