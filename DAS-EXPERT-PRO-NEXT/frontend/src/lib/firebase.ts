@@ -1,13 +1,11 @@
-// Firebase configuration for DAS Expert Pro Trading Journal
-// IMPORTANT: Set these environment variables in .env file
-// Copy .env.example to .env and fill in your Firebase credentials
-// DO NOT commit .env file to version control
+// Firebase configuration for DAS EXPERT PRO NEXT
+// Public client configuration for the existing trading-das Firebase project.
+// Environment variables may override these defaults in other deployments.
 
 import { initializeApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 
-// Extend ImportMeta for Vite environment variables
 declare global {
   interface ImportMeta {
     env: {
@@ -22,14 +20,13 @@ declare global {
   }
 }
 
-// Firebase configuration - values from environment
 const firebaseConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || '',
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || '',
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || '',
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || '',
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || '',
-  appId: import.meta.env.VITE_FIREBASE_APP_ID || ''
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || 'AIzaSyDFfsaI85dsAfAqigH0HyKgcGzNuTDQGG8',
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || 'trading-das.firebaseapp.com',
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || 'trading-das',
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || 'trading-das.firebasestorage.app',
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || '1034073455746',
+  appId: import.meta.env.VITE_FIREBASE_APP_ID || '1:1034073455746:web:43363d623668164984089b',
 };
 
 const app = initializeApp(firebaseConfig);
