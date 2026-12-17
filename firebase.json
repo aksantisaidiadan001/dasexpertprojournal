@@ -42,5 +42,8 @@
     "hub": {
       "port": 4403
     }
+  },
+  "firestore": {
+    "rules": "firestore.rules"
   }
 }
